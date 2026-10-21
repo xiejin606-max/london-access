@@ -1,0 +1,27 @@
+[project]
+name = "london-wheelchair-web"
+version = "0.1.0"
+description = "Local London wheelchair route planning with verified ORS results"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "httpx>=0.28,<1",
+    "pydantic-settings>=2.8,<3",
+    "cryptography>=44,<50",
+    "google-cloud-firestore>=2.21,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/london_nav"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

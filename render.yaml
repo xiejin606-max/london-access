@@ -1,0 +1,39 @@
+# Use this Blueprint at the root of the clean website release repository.
+services:
+  - type: web
+    name: london-access-beta
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: APP_ENVIRONMENT
+        value: beta
+      - key: STORAGE_BACKEND
+        value: firestore
+      - key: GOOGLE_CLOUD_PROJECT
+        sync: false
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/firestore-service-account.json
+      - key: STREET_MANAGER_ENABLED
+        value: "true"
+      - key: BETA_USERNAME
+        value: tester
+      - key: BETA_PASSWORD
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: deepseek
+      - key: DEEPSEEK_MODEL
+        value: deepseek-flash
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: ORS_API_KEY
+        sync: false
+      - key: TFL_APP_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false

@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+!deploy/
+!deploy/start.py
+**/__pycache__/
+**/*.pyc

@@ -1,0 +1,6 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {"collectionGroup": "nav_documents", "fieldPath": "payload", "indexes": []}
+  ]
+}
