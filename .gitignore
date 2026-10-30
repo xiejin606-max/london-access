@@ -16,3 +16,5 @@ __pycache__/
 deploy/secrets/
 .DS_Store
 .runtime/
+
+node_modules/

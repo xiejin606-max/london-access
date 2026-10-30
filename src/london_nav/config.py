@@ -1,3 +1,4 @@
+from .localization import t
 from pathlib import Path
 import os
 from typing import Literal
@@ -95,7 +96,7 @@ class Settings(BaseSettings):
         names = {"deepseek": "DeepSeek Flash", "gemini": "Gemini", "openai": "OpenAI"}
         return [{"id": p, "label": names[p], "model": self.provider_model(p)}
                 for p in names if self.provider_configured(p)] + [
-                    {"id": "local", "label": "基础助手（不调用模型）", "model": None}]
+                    {"id": "local", "label": t("基础助手（不调用模型）"), "model": None}]
 
     @property
     def default_chat_model(self) -> str:

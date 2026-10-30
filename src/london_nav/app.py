@@ -1,3 +1,4 @@
+from .localization import t, LanguageMiddleware, translations, canonical_data
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import asyncio
@@ -67,7 +68,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
             return denied
         origin = request.headers.get("origin")
         if request.url.path != '/api/street-manager/notifications' and request.method == "POST" and origin and origin != (settings.public_base_url or str(request.base_url)).rstrip("/"):
-            return JSONResponse({"error": {"code": "origin_rejected", "message": "请从本网站发起请求。"}}, status_code=403)
+            return JSONResponse({"error": {"code": "origin_rejected", "message": t('请从本网站发起请求。')}}, status_code=403)
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
         return response
 
     app.add_middleware(RequestSizeLimit)
+    app.add_middleware(LanguageMiddleware)
 
     @app.exception_handler(ProviderError)
     async def provider_error(request, exc):
@@ -85,8 +87,8 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
         if request.url.path == "/api/chat":
-            return JSONResponse({"error": {"code": "invalid_request", "message": "请输入 1–1000 个字符的出行需求。"}}, status_code=422)
-        return JSONResponse({"error": {"code": "invalid_request", "message": "请确认起终点位于伦敦查询范围、位置不同，且通行条件有效。"}}, status_code=422)
+            return JSONResponse({"error": {"code": "invalid_request", "message": t('请输入 1–1000 个字符的出行需求。')}}, status_code=422)
+        return JSONResponse({"error": {"code": "invalid_request", "message": t('请确认起终点位于伦敦查询范围、位置不同，且通行条件有效。')}}, status_code=422)
 
     @app.get("/health")
     async def health():
@@ -96,24 +98,24 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     async def street_notifications(request: Request):
         service = request.app.state.street_manager
         if service is None:
-            return JSONResponse({'error': {'code': 'street_manager_disabled', 'message': '数据接收尚未启用。'}}, status_code=503)
+            return JSONResponse({'error': {'code': 'street_manager_disabled', 'message': t('数据接收尚未启用。')}}, status_code=503)
         try:
             async with asyncio.timeout(15):
                 raw = bytearray()
                 async for chunk in request.stream():
                     raw.extend(chunk)
                     if len(raw) > MAX_REQUEST_BYTES:
-                        return JSONResponse({'error': {'code': 'body_too_large', 'message': '请求过大。'}}, status_code=413)
+                        return JSONResponse({'error': {'code': 'body_too_large', 'message': t('请求过大。')}}, status_code=413)
                 envelope = json.loads(raw)
                 return await service.receive(envelope)
         except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
-            return JSONResponse({'error': {'code': 'invalid_json', 'message': '无效的通知格式。'}}, status_code=400)
+            return JSONResponse({'error': {'code': 'invalid_json', 'message': t('无效的通知格式。')}}, status_code=400)
         except VerificationError:
-            return JSONResponse({'error': {'code': 'invalid_notification', 'message': '通知验证失败。'}}, status_code=403)
+            return JSONResponse({'error': {'code': 'invalid_notification', 'message': t('通知验证失败。')}}, status_code=403)
         except Exception as exc:
             # Exception values can include signed URLs and tokens; log only the class.
             logging.getLogger(__name__).warning('street_manager_retryable_failure: %s', type(exc).__name__)
-            return JSONResponse({'error': {'code': 'receiver_unavailable', 'message': '暂时无法保存通知，请重试。'}}, status_code=503, headers={'Retry-After': '10'})
+            return JSONResponse({'error': {'code': 'receiver_unavailable', 'message': t('暂时无法保存通知，请重试。')}}, status_code=503, headers={'Retry-After': '10'})
 
     @app.get('/api/street-manager/status')
     async def street_status(request: Request):
@@ -123,7 +125,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
             async with asyncio.timeout(10):
                 return await request.app.state.street_manager.status()
         except Exception:
-            return JSONResponse({'error': {'code': 'storage_unavailable', 'message': '暂时无法读取接收状态。'}}, status_code=503)
+            return JSONResponse({'error': {'code': 'storage_unavailable', 'message': t('暂时无法读取接收状态。')}}, status_code=503)
 
     @app.get("/api/status")
     async def status():
@@ -137,11 +139,13 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     async def chat(body: ChatRequest, request: Request):
         selected = body.model_id or settings.default_chat_model
         if selected not in {item['id'] for item in settings.chat_models}:
-            return JSONResponse({"error": {"code": "model_unavailable", "message": "此模型尚未配置，请选择其他模型。"}}, status_code=400)
+            return JSONResponse({"error": {"code": "model_unavailable", "message": t('此模型尚未配置，请选择其他模型。')}}, status_code=400)
         service = request.app.state.dialogue
         if body.model_id is not None:
             service = DialogueService(settings.for_chat_model(selected), service.client)
         context = request.app.state.contexts.get(body.route_context_id)
+        if context:
+            translations.get().update(context.get('translations', {}))
         if body.route_context_id:
             body = body.model_copy(update={'route_count': len(context['routes']) if context else 0})
         result = await service.respond(body, route_context=context)
@@ -172,6 +176,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
             result['coach_state'] = memory.model_dump()
         result['selected_model'] = selected
         result['context_expired'] = bool(body.route_context_id and context is None)
+        result['translations'] = dict(translations.get())
         return result
 
     @app.get("/api/places")
@@ -185,14 +190,14 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
                 raise stations
             if isinstance(stations, Exception):
                 stations = []
-                warnings.append('车站搜索暂不可用，以下为地图地点。')
+                warnings.append(t('车站搜索暂不可用，以下为地图地点。'))
             if isinstance(mapped, Exception):
                 mapped = []
-                warnings.append('地图地点搜索暂不可用，以下为 TfL 车站。')
+                warnings.append(t('地图地点搜索暂不可用，以下为 TfL 车站。'))
             results = stations + mapped
         else:
             results = await request.app.state.gateway.geocode(q.strip())
-        return {"places": [p.model_dump() for p in results], "requires_selection": True, "warnings": warnings}
+        return {"places": [p.model_dump() for p in results], "requires_selection": True, "warnings": warnings, "translations": dict(translations.get())}
 
     @app.post("/api/routes/compare")
     async def multimodal(body: RouteRequest, request: Request):
@@ -200,9 +205,11 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
         return route_context(result, body, request)
 
     def route_context(result, body, request):
-        facts = summarize(result['routes'])
+        facts = summarize(canonical_data(result['routes']))
         result['analysis'] = compare(facts, body.preferences)
         result['context_id'] = request.app.state.contexts.put(facts, result['analysis']['recommended_index'], result['queried_at'])
+        request.app.state.contexts.get(result['context_id'])['translations'] = dict(translations.get())
+        result['translations'] = dict(translations.get())
         result['context_expires_at'] = request.app.state.contexts.get(result['context_id'])['expires_at']
         return result
 
@@ -213,7 +220,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
         if body.travel_mode == 'transit':
             for route in result['routes']:
                 route['comparison_duration_s'] = transit_elapsed(route.get('departure_time'), route.get('duration_s'), started)
-                route['time_basis'] = '含出发前等待的估算' if route['comparison_duration_s'] is not None else '行程时间；出发等待待确认'
+                route['time_basis'] = t('含出发前等待的估算') if route['comparison_duration_s'] is not None else t('行程时间；出发等待待确认')
         return route_context(result, body, request)
 
     @app.get("/")

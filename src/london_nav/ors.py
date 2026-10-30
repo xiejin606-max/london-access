@@ -1,3 +1,4 @@
+from .localization import t
 import math
 from datetime import datetime, timezone
 
@@ -17,7 +18,7 @@ class ProviderError(Exception):
 
 
 def malformed():
-    return ProviderError("invalid_provider_response", "路线服务返回的数据不完整，请稍后重试。", 502)
+    return ProviderError("invalid_provider_response", t('路线服务返回的数据不完整，请稍后重试。'), 502)
 
 
 def offset_m(lon, lat, point):
@@ -34,7 +35,7 @@ class OrsGateway:
 
     async def request(self, method, path, **kwargs):
         if not self.settings.ors_configured:
-            raise ProviderError("missing_key", "请先在 api/.env 中填写 ORS_API_KEY，然后重启网站。", 503)
+            raise ProviderError("missing_key", t('请先在 api/.env 中填写 ORS_API_KEY，然后重启网站。'), 503)
         try:
             response = await self.client.request(
                 method, BASE_URL + path, headers={
@@ -43,19 +44,19 @@ class OrsGateway:
                 }, timeout=25, follow_redirects=False, **kwargs,
             )
         except httpx.TimeoutException:
-            raise ProviderError("provider_timeout", "路线服务响应超时，请稍后重试。", 504) from None
+            raise ProviderError("provider_timeout", t('路线服务响应超时，请稍后重试。'), 504) from None
         except httpx.HTTPError:
-            raise ProviderError("provider_unavailable", "暂时无法连接路线服务，请检查网络后重试。", 502) from None
+            raise ProviderError("provider_unavailable", t('暂时无法连接路线服务，请检查网络后重试。'), 502) from None
         if response.status_code in (401, 403):
-            raise ProviderError("provider_auth", "ORS 密钥无效或该接口未获授权，请检查账号配置。", 502)
+            raise ProviderError("provider_auth", t('ORS 密钥无效或该接口未获授权，请检查账号配置。'), 502)
         if response.status_code == 429:
-            raise ProviderError("provider_rate_limit", "ORS 请求额度或频率已达限制，请稍后再试。", 429)
+            raise ProviderError("provider_rate_limit", t('ORS 请求额度或频率已达限制，请稍后再试。'), 429)
         if response.status_code == 404:
-            raise ProviderError("no_route", "没有找到符合当前条件的路线。请检查选点或调整你能接受的通行条件。", 404)
+            raise ProviderError("no_route", t('没有找到符合当前条件的路线。请检查选点或调整你能接受的通行条件。'), 404)
         if response.status_code >= 500:
-            raise ProviderError("provider_unavailable", "路线服务暂时不可用，请稍后重试。", 502)
+            raise ProviderError("provider_unavailable", t('路线服务暂时不可用，请稍后重试。'), 502)
         if response.status_code >= 400:
-            raise ProviderError("provider_rejected", "路线服务无法处理当前选点或条件，请检查后重试。", 422)
+            raise ProviderError("provider_rejected", t('路线服务无法处理当前选点或条件，请检查后重试。'), 422)
         if response.status_code != 200:
             raise malformed()
         try:
@@ -104,7 +105,7 @@ class OrsGateway:
         if not isinstance(features, list):
             raise malformed()
         if not features:
-            raise ProviderError("no_route", "没有找到符合当前条件的路线，请重新选择地点或检查通行条件。", 404)
+            raise ProviderError("no_route", t('没有找到符合当前条件的路线，请重新选择地点或检查通行条件。'), 404)
         routes = []
         try:
             for i, feature in enumerate(features):
@@ -131,4 +132,4 @@ class OrsGateway:
         return {"routes": [r.model_dump() for r in routes], "dynamic_data_checked": False,
                 "queried_at": datetime.now(timezone.utc).isoformat(),
                 "source": {"name": "openrouteservice / OpenStreetMap", "url": "https://openrouteservice.org/"},
-                "limitations": ["尚未检查实时施工、封路或电梯状态。", "坡度、路宽和路缘信息可能缺失；设置限制不代表沿途均已核实。", "终点为附近路网位置，建筑无障碍入口与最后一段通行仍需确认。", "时间为路线服务估计，未针对个人速度校准。"]}
+                "limitations": [t('尚未检查实时施工、封路或电梯状态。'), t('坡度、路宽和路缘信息可能缺失；设置限制不代表沿途均已核实。'), t('终点为附近路网位置，建筑无障碍入口与最后一段通行仍需确认。'), t('时间为路线服务估计，未针对个人速度校准。')]}

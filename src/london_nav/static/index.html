@@ -1,112 +1,111 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
+<!DOCTYPE html><html lang="zh-CN"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="用对话或表单规划伦敦轮椅路线，查看真实路线和未核实的信息。">
-  <title>London Access · 无障碍出行</title>
-  <link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/styles.css?v=20261021-6">
-  <script defer src="/static/vendor/leaflet.js"></script><script defer src="/static/app.js?v=20261021-6"></script><script defer src="/static/chat.js?v=20261021-6"></script>
+  <meta name="description" content="用对话或表单规划伦敦轮椅路线，查看真实路线和未核实的信息。" data-i18n-content="用对话或表单规划伦敦轮椅路线，查看真实路线和未核实的信息。">
+  <title data-i18n="London Access · 无障碍出行">London Access · 无障碍出行</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/styles.css?v=20261030-1">
+  <script defer="" src="/static/vendor/leaflet.js"></script><script defer="" src="/static/i18n.js?v=20261030-1"></script><script defer="" src="/static/app.js?v=20261030-1"></script><script defer="" src="/static/chat.js?v=20261030-1"></script>
 </head>
 <body>
-  <a class="skip-link" href="#planner">跳到路线规划</a>
+  <a class="skip-link" href="#planner"><span data-i18n="跳到路线规划">跳到路线规划</span></a>
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="/" aria-label="London Access 首页"><span class="brand-icon" aria-hidden="true">↗</span><span>London Access</span></a>
-    <button class="nav-item active" id="new-route"><span aria-hidden="true">＋</span> 新建路线</button>
-    <div class="side-section-label">你的出行</div>
-    <a class="nav-item" href="#conversation"><span aria-hidden="true">◇</span> 对话规划</a>
-    <a class="nav-item" href="#planner"><span aria-hidden="true">⌁</span> 无障碍出行</a>
-    <a class="nav-item" href="#sources"><span aria-hidden="true">⊙</span> 数据与使用说明</a>
+    <a class="brand" href="/" aria-label="London Access 首页" data-i18n-aria-label="London Access 首页"><span class="brand-icon" aria-hidden="true">↗</span><span>London Access</span></a>
+    <button class="nav-item active" id="new-route"><span aria-hidden="true">＋</span> <span data-i18n="新建路线">新建路线</span></button>
+    <div class="side-section-label"><span data-i18n="你的出行">你的出行</span></div>
+    <a class="nav-item" href="#conversation"><span aria-hidden="true">◇</span> <span data-i18n="对话规划">对话规划</span></a>
+    <a class="nav-item" href="#planner"><span aria-hidden="true">⌁</span> <span data-i18n="无障碍出行">无障碍出行</span></a>
+    <a class="nav-item" href="#sources"><span aria-hidden="true">⊙</span> <span data-i18n="数据与使用说明">数据与使用说明</span></a>
     <div class="sidebar-bottom">
-      <div class="phase-label"><span class="dot"></span> 伦敦无障碍出行</div>
+      <div class="phase-label"><span class="dot"></span> <span data-i18n="伦敦无障碍出行">伦敦无障碍出行</span></div>
 
     </div>
   </aside>
   <main>
     <header class="topbar">
-      <button id="menu-toggle" class="icon-button mobile-only" aria-label="展开导航" aria-controls="sidebar" aria-expanded="false">☰</button>
-      <span>无障碍出行 <span class="chevron" aria-hidden="true">⌄</span></span>
-      <span class="region-tag">London, UK</span>
+      <button id="menu-toggle" class="icon-button mobile-only" aria-label="展开导航" aria-controls="sidebar" aria-expanded="false" data-i18n-aria-label="展开导航">☰</button>
+      <span><span data-i18n="无障碍出行">无障碍出行</span> <span class="chevron" aria-hidden="true">⌄</span></span>
+      <label class="language-picker"><span class="visually-hidden" data-i18n="界面语言">界面语言</span><select id="language-select" aria-label="Language / 语言"><option value="zh-CN" lang="zh-CN">中文</option><option value="en" lang="en">English</option></select></label>
     </header>
     <div class="content">
       <section class="intro">
 
-        <h1>这次，你想去哪里？</h1>
-        <p>从出门到抵达，一起规划每一段。</p>
+        <h1><span data-i18n="这次，你想去哪里？">这次，你想去哪里？</span></h1>
+        <p><span data-i18n="从出门到抵达，一起规划每一段。">从出门到抵达，一起规划每一段。</span></p>
       </section>
       <section class="conversation" id="conversation" aria-labelledby="chat-heading">
-        <div class="chat-heading"><div><h2 id="chat-heading">说说你的行程</h2><p id="chat-mode">规划行程 · 切换方式 · 选择方案</p></div><button type="button" id="clear-chat" class="small-button">清空对话</button></div>
-        <div id="chat-messages" class="chat-messages" role="log" aria-label="路线对话" aria-live="polite" aria-relevant="additions text"></div>
-        <div id="chat-actions" class="chat-actions" aria-label="确认行程地点"></div>
-        <div class="preference-bar"><span id="preference-summary">综合推荐</span><button type="button" id="reset-preferences" class="small-button" hidden>重置偏好</button></div>
+        <div class="chat-heading"><div><h2 id="chat-heading"><span data-i18n="说说你的行程">说说你的行程</span></h2><p id="chat-mode"><span data-i18n="规划行程 · 切换方式 · 选择方案">规划行程 · 切换方式 · 选择方案</span></p></div><button type="button" id="clear-chat" class="small-button"><span data-i18n="清空对话">清空对话</span></button></div>
+        <div id="chat-messages" class="chat-messages" role="log" aria-label="路线对话" aria-live="polite" aria-relevant="additions text" data-i18n-aria-label="路线对话"></div>
+        <div id="chat-actions" class="chat-actions" aria-label="确认行程地点" data-i18n-aria-label="确认行程地点"></div>
+        <div class="preference-bar"><span id="preference-summary"><span data-i18n="综合推荐">综合推荐</span></span><button type="button" id="reset-preferences" class="small-button" hidden=""><span data-i18n="重置偏好">重置偏好</span></button></div>
         <details id="preference-editor" class="compact-details preference-editor">
-          <summary>调整偏好</summary>
+          <summary><span data-i18n="调整偏好">调整偏好</span></summary>
           <form id="preference-form">
-            <label for="preference-priority">优先考虑<select id="preference-priority"><option value="balanced">综合推荐</option><option value="fewest_transfers">少换乘</option><option value="least_walking">少走路</option><option value="fastest">用时短</option><option value="wheelchair">轮椅适用</option></select></label>
-            <label for="preference-walking">接驳 / 路程上限（米）<span class="preference-input"><input id="preference-walking" type="number" min="0" max="50000" step="any" placeholder="不限"><button type="button" class="small-button" data-clear-preference="preference-walking" aria-label="清除距离上限">清除</button></span></label>
-            <label for="preference-transfers">换乘上限（次）<span class="preference-input"><input id="preference-transfers" type="number" min="0" max="10" step="1" placeholder="不限"><button type="button" class="small-button" data-clear-preference="preference-transfers" aria-label="清除换乘上限">清除</button></span></label>
-            <button type="submit" class="small-button">应用偏好</button>
+            <label for="preference-priority"><span data-i18n="优先考虑">优先考虑</span><select id="preference-priority"><option value="balanced" data-i18n="综合推荐">综合推荐</option><option value="fewest_transfers" data-i18n="少换乘">少换乘</option><option value="least_walking" data-i18n="少走路">少走路</option><option value="fastest" data-i18n="用时短">用时短</option><option value="wheelchair" data-i18n="轮椅适用">轮椅适用</option></select></label>
+            <label for="preference-walking"><span data-i18n="接驳 / 路程上限（米）">接驳 / 路程上限（米）</span><span class="preference-input"><input id="preference-walking" type="number" min="0" max="50000" step="any" placeholder="不限" data-i18n-placeholder="不限"><button type="button" class="small-button" data-clear-preference="preference-walking" aria-label="清除距离上限" data-i18n-aria-label="清除距离上限"><span data-i18n="清除">清除</span></button></span></label>
+            <label for="preference-transfers"><span data-i18n="换乘上限（次）">换乘上限（次）</span><span class="preference-input"><input id="preference-transfers" type="number" min="0" max="10" step="1" placeholder="不限" data-i18n-placeholder="不限"><button type="button" class="small-button" data-clear-preference="preference-transfers" aria-label="清除换乘上限" data-i18n-aria-label="清除换乘上限"><span data-i18n="清除">清除</span></button></span></label>
+            <button type="submit" class="small-button"><span data-i18n="应用偏好">应用偏好</span></button>
           </form>
         </details>
-        <p id="chat-preference" class="chat-preference" hidden>人少偏好已记录，但没有人流数据可核验，当前不会据此排序或绕行。</p>
+        <p id="chat-preference" class="chat-preference" hidden=""><span data-i18n="人少偏好已记录，但没有人流数据可核验，当前不会据此排序或绕行。">人少偏好已记录，但没有人流数据可核验，当前不会据此排序或绕行。</span></p>
         <form id="chat-form" class="chat-composer">
-          <label class="visually-hidden" for="chat-input">输入出行需求</label>
-          <textarea id="chat-input" rows="2" maxlength="1000" placeholder="例如：我想从特拉法加广场去大英博物馆，找一条无障碍、尽量不拥挤的路线" aria-describedby="chat-help"></textarea>
-          <div class="composer-footer"><label class="model-picker" for="chat-model"><span class="visually-hidden">选择对话模型</span><select id="chat-model" disabled><option value="">正在加载…</option></select></label><button id="chat-send" type="submit" aria-label="发送出行需求">↑</button></div>
+          <label class="visually-hidden" for="chat-input"><span data-i18n="输入出行需求">输入出行需求</span></label>
+          <textarea id="chat-input" rows="2" maxlength="1000" placeholder="例如：我想从特拉法加广场去大英博物馆，找一条无障碍、尽量不拥挤的路线" aria-describedby="chat-help" data-i18n-placeholder="例如：我想从特拉法加广场去大英博物馆，找一条无障碍、尽量不拥挤的路线"></textarea>
+          <div class="composer-footer"><label class="model-picker" for="chat-model"><span class="visually-hidden"><span data-i18n="选择对话模型">选择对话模型</span></span><select id="chat-model" disabled=""><option value="" data-i18n="正在加载…">正在加载…</option></select></label><button id="chat-send" type="submit" aria-label="发送出行需求" data-i18n-aria-label="发送出行需求">↑</button></div>
         </form>
-        <div id="chat-mode-controls" class="chat-mode-controls" role="group" aria-label="对话出行方式"><span>出行方式</span><button type="button" data-chat-mode="wheelchair" aria-pressed="true">轮椅</button><button type="button" data-chat-mode="walking" aria-pressed="false">步行</button><button type="button" data-chat-mode="transit" aria-pressed="false">公交 / 地铁</button><button type="button" data-chat-mode="taxi" aria-pressed="false">出租车 / 网约车</button></div>
-        <div id="chat-route-options" class="chat-route-options" aria-label="对话路线方案" hidden></div>
-        <div id="journey-tools" class="journey-tools" hidden><button type="button" class="small-button" data-assistant-message="当前行程怎么走">行程说明</button><button type="button" class="small-button" data-assistant-message="当前方案有什么风险">注意事项</button><button type="button" class="small-button" id="refresh-journey">重新查询</button><span id="journey-freshness" role="status"></span></div>
+        <div id="chat-mode-controls" class="chat-mode-controls" role="group" aria-label="对话出行方式" data-i18n-aria-label="对话出行方式"><span><span data-i18n="出行方式">出行方式</span></span><button type="button" data-chat-mode="wheelchair" aria-pressed="true"><span data-i18n="轮椅">轮椅</span></button><button type="button" data-chat-mode="walking" aria-pressed="false"><span data-i18n="步行">步行</span></button><button type="button" data-chat-mode="transit" aria-pressed="false"><span data-i18n="公交 / 地铁">公交 / 地铁</span></button><button type="button" data-chat-mode="taxi" aria-pressed="false"><span data-i18n="出租车 / 网约车">出租车 / 网约车</span></button></div>
+        <div id="chat-route-options" class="chat-route-options" aria-label="对话路线方案" hidden="" data-i18n-aria-label="对话路线方案"></div>
+        <div id="journey-tools" class="journey-tools" hidden=""><button type="button" class="small-button" data-assistant-message="当前行程怎么走"><span data-i18n="行程说明">行程说明</span></button><button type="button" class="small-button" data-assistant-message="当前方案有什么风险"><span data-i18n="注意事项">注意事项</span></button><button type="button" class="small-button" id="refresh-journey"><span data-i18n="重新查询">重新查询</span></button><span id="journey-freshness" role="status"></span></div>
         <p id="chat-status" class="chat-status" role="status" aria-live="polite"></p>
-        <div id="decision-controls" class="chat-suggestions" aria-label="对话示例"><button type="button" data-assistant-message="帮我综合分析当前方案">综合分析</button><button type="button" data-assistant-message="比较出行方式">比较出行方式</button><button type="button" data-prompt="哪个方案更适合轮椅">哪个适合轮椅</button><button type="button" data-prompt="优先少换乘">少换乘优先</button><button type="button" data-prompt="为什么推荐这条路线">推荐理由</button></div>
-        <p id="chat-help" class="chat-help">请选择准确地点。实时人流与施工信息暂不可用。</p>
+        <div id="decision-controls" class="chat-suggestions" aria-label="对话示例" data-i18n-aria-label="对话示例"><button type="button" data-assistant-message="帮我综合分析当前方案"><span data-i18n="综合分析">综合分析</span></button><button type="button" data-assistant-message="比较出行方式"><span data-i18n="比较出行方式">比较出行方式</span></button><button type="button" data-prompt="哪个方案更适合轮椅"><span data-i18n="哪个适合轮椅">哪个适合轮椅</span></button><button type="button" data-prompt="优先少换乘"><span data-i18n="少换乘优先">少换乘优先</span></button><button type="button" data-prompt="为什么推荐这条路线"><span data-i18n="推荐理由">推荐理由</span></button></div>
+        <p id="chat-help" class="chat-help"><span data-i18n="请选择准确地点。实时人流与施工信息暂不可用。">请选择准确地点。实时人流与施工信息暂不可用。</span></p>
       </section>
-      <section class="workspace" id="planner" aria-label="路线规划">
+      <section class="workspace" id="planner" aria-label="路线规划" data-i18n-aria-label="路线规划">
         <form class="planner-panel" id="route-form">
-          <div class="panel-heading"><h2>规划行程</h2></div>
-          <label class="select-field mode-field" for="travel-mode"><span>出行方式</span><select id="travel-mode"><option value="wheelchair">轮椅</option><option value="walking">步行</option><option value="transit">公交 / 地铁</option><option value="taxi">出租车 / 网约车</option></select></label>
+          <div class="panel-heading"><h2><span data-i18n="规划行程">规划行程</span></h2></div>
+          <label class="select-field mode-field" for="travel-mode"><span><span data-i18n="出行方式">出行方式</span></span><select id="travel-mode"><option value="wheelchair" data-i18n="轮椅">轮椅</option><option value="walking" data-i18n="步行">步行</option><option value="transit" data-i18n="公交 / 地铁">公交 / 地铁</option><option value="taxi" data-i18n="出租车 / 网约车">出租车 / 网约车</option></select></label>
           <div class="place-field">
-            <label for="origin-input">起点</label>
-            <div class="search-row"><span class="place-dot" aria-hidden="true"></span><input id="origin-input" placeholder="输入地点，如 King's Cross" autocomplete="off" maxlength="200" aria-describedby="origin-selected"><button type="button" id="origin-search" class="search-button" aria-label="搜索起点">搜索</button></div>
-            <p class="selected-place" id="origin-selected">搜索并选择具体地点</p>
-            <ul id="origin-results" class="search-results" aria-label="起点搜索结果"></ul>
+            <label for="origin-input"><span data-i18n="起点">起点</span></label>
+            <div class="search-row"><span class="place-dot" aria-hidden="true"></span><input id="origin-input" placeholder="输入地点，如 King's Cross" autocomplete="off" maxlength="200" aria-describedby="origin-selected" data-i18n-placeholder="输入地点，如 King's Cross"><button type="button" id="origin-search" class="search-button" aria-label="搜索起点" data-i18n-aria-label="搜索起点"><span data-i18n="搜索">搜索</span></button></div>
+            <p class="selected-place" id="origin-selected"><span data-i18n="搜索并选择具体地点">搜索并选择具体地点</span></p>
+            <ul id="origin-results" class="search-results" aria-label="起点搜索结果" data-i18n-aria-label="起点搜索结果"></ul>
           </div>
           <div class="place-field">
-            <label for="destination-input">终点</label>
-            <div class="search-row"><span class="place-dot destination" aria-hidden="true"></span><input id="destination-input" placeholder="输入地点，如 British Museum" autocomplete="off" maxlength="200" aria-describedby="destination-selected"><button type="button" id="destination-search" class="search-button" aria-label="搜索终点">搜索</button></div>
-            <p class="selected-place" id="destination-selected">地点中心不一定是无障碍入口</p>
-            <ul id="destination-results" class="search-results" aria-label="终点搜索结果"></ul>
+            <label for="destination-input"><span data-i18n="终点">终点</span></label>
+            <div class="search-row"><span class="place-dot destination" aria-hidden="true"></span><input id="destination-input" placeholder="输入地点，如 British Museum" autocomplete="off" maxlength="200" aria-describedby="destination-selected" data-i18n-placeholder="输入地点，如 British Museum"><button type="button" id="destination-search" class="search-button" aria-label="搜索终点" data-i18n-aria-label="搜索终点"><span data-i18n="搜索">搜索</span></button></div>
+            <p class="selected-place" id="destination-selected"><span data-i18n="地点中心不一定是无障碍入口">地点中心不一定是无障碍入口</span></p>
+            <ul id="destination-results" class="search-results" aria-label="终点搜索结果" data-i18n-aria-label="终点搜索结果"></ul>
           </div>
-          <button type="button" id="current-location" class="location-button">◎ 使用当前位置作为起点</button><details class="compact-details"><summary>在地图上选点</summary><fieldset class="map-picker"><legend class="visually-hidden">地图选点</legend><button type="button" id="pick-origin" aria-pressed="false">选择起点</button><button type="button" id="pick-destination" aria-pressed="false">选择终点</button></fieldset></details>
-          <details class="compact-details" id="profile-details"><summary>轮椅通行条件</summary>
-          <div class="fixed-preference"><span class="check" aria-hidden="true">✓</span> 避开台阶和渡轮</div>
-          <label class="select-field" for="incline"><span>最大坡度</span><select id="incline"><option value="">服务默认设置</option><option value="3">3%</option><option value="6">6%</option><option value="10">10%</option><option value="15">15%</option></select></label>
-          <label class="select-field" for="width"><span>最小通道宽度</span><select id="width"><option value="">服务默认设置</option><option value="0.7">0.7 米</option><option value="0.8">0.8 米</option><option value="0.9">0.9 米</option><option value="1">1.0 米</option><option value="1.2">1.2 米</option></select></label>
-          <label class="select-field" for="kerb"><span>最大路缘高度</span><select id="kerb"><option value="">服务默认设置</option><option value="0.03">3 厘米</option><option value="0.06">6 厘米</option><option value="0.1">10 厘米</option></select></label>
-          <p class="field-note" id="profile-note">坡度、宽度和路缘条件仅用于轮椅模式。</p></details>
-          <p id="mode-hint" class="field-note"></p><button class="primary-button" id="plan-button" type="submit"><span id="plan-label">查找路线</span><span aria-hidden="true">↑</span></button>
+          <button type="button" id="current-location" class="location-button"><span data-i18n="◎ 使用当前位置作为起点">◎ 使用当前位置作为起点</span></button><details class="compact-details"><summary><span data-i18n="在地图上选点">在地图上选点</span></summary><fieldset class="map-picker"><legend class="visually-hidden"><span data-i18n="地图选点">地图选点</span></legend><button type="button" id="pick-origin" aria-pressed="false"><span data-i18n="选择起点">选择起点</span></button><button type="button" id="pick-destination" aria-pressed="false"><span data-i18n="选择终点">选择终点</span></button></fieldset></details>
+          <details class="compact-details" id="profile-details"><summary><span data-i18n="轮椅通行条件">轮椅通行条件</span></summary>
+          <div class="fixed-preference"><span class="check" aria-hidden="true">✓</span> <span data-i18n="避开台阶和渡轮">避开台阶和渡轮</span></div>
+          <label class="select-field" for="incline"><span><span data-i18n="最大坡度">最大坡度</span></span><select id="incline"><option value="" data-i18n="服务默认设置">服务默认设置</option><option value="3">3%</option><option value="6">6%</option><option value="10">10%</option><option value="15">15%</option></select></label>
+          <label class="select-field" for="width"><span><span data-i18n="最小通道宽度">最小通道宽度</span></span><select id="width"><option value="" data-i18n="服务默认设置">服务默认设置</option><option value="0.7" data-i18n="0.7 米">0.7 米</option><option value="0.8" data-i18n="0.8 米">0.8 米</option><option value="0.9" data-i18n="0.9 米">0.9 米</option><option value="1" data-i18n="1.0 米">1.0 米</option><option value="1.2" data-i18n="1.2 米">1.2 米</option></select></label>
+          <label class="select-field" for="kerb"><span><span data-i18n="最大路缘高度">最大路缘高度</span></span><select id="kerb"><option value="" data-i18n="服务默认设置">服务默认设置</option><option value="0.03" data-i18n="3 厘米">3 厘米</option><option value="0.06" data-i18n="6 厘米">6 厘米</option><option value="0.1" data-i18n="10 厘米">10 厘米</option></select></label>
+          <p class="field-note" id="profile-note"><span data-i18n="坡度、宽度和路缘条件仅用于轮椅模式。">坡度、宽度和路缘条件仅用于轮椅模式。</span></p></details>
+          <p id="mode-hint" class="field-note"></p><button class="primary-button" id="plan-button" type="submit"><span id="plan-label"><span data-i18n="查找路线">查找路线</span></span><span aria-hidden="true">↑</span></button>
           <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
         <div class="map-panel">
-          <div class="map-heading"><div><h2>路线地图</h2><p id="map-hint">选择起终点后查看路线</p></div><button id="reset-map" class="small-button" type="button">回到伦敦</button></div>
-          <div id="map" aria-label="伦敦路线地图"></div>
-          <div class="map-footer"><span><span class="dot"></span> OpenStreetMap</span><span id="route-state">等待选择起终点</span></div>
+          <div class="map-heading"><div><h2><span data-i18n="路线地图">路线地图</span></h2><p id="map-hint"><span data-i18n="选择起终点后查看路线">选择起终点后查看路线</span></p></div><button id="reset-map" class="small-button" type="button"><span data-i18n="回到伦敦">回到伦敦</span></button></div>
+          <div id="map" aria-label="伦敦路线地图" data-i18n-aria-label="伦敦路线地图"></div>
+          <div class="map-footer"><span><span class="dot"></span> OpenStreetMap</span><span id="route-state"><span data-i18n="等待选择起终点">等待选择起终点</span></span></div>
         </div>
       </section>
-      <div class="example-row"><span>试一试</span><button type="button" id="example-route">Trafalgar Square → British Museum <span aria-hidden="true">↗</span></button><button type="button" id="transit-example">Waterloo → British Museum</button></div>
-      <section id="results" class="results" hidden aria-label="路线结果" aria-live="polite">
-        <div class="results-heading"><div><div class="eyebrow">查询结果</div><h2>你的路线方案</h2></div><button id="download-route" class="small-button" type="button">下载路线 GeoJSON</button></div>
-        <div id="route-options" class="route-options"></div><div class="metrics"><div><span>路线距离</span><strong id="distance"></strong></div><div><span>预计用时</span><strong id="duration"></strong></div><div><span>路线模式</span><strong id="result-mode" class="metric-text">轮椅</strong></div></div>
+      <div class="example-row"><span><span data-i18n="试一试">试一试</span></span><button type="button" id="example-route">Trafalgar Square → British Museum <span aria-hidden="true">↗</span></button><button type="button" id="transit-example">Waterloo → British Museum</button></div>
+      <section id="results" class="results" hidden="" aria-label="路线结果" aria-live="polite" data-i18n-aria-label="路线结果">
+        <div class="results-heading"><div><div class="eyebrow"><span data-i18n="查询结果">查询结果</span></div><h2><span data-i18n="你的路线方案">你的路线方案</span></h2></div><button id="download-route" class="small-button" type="button"><span data-i18n="下载路线 GeoJSON">下载路线 GeoJSON</span></button></div>
+        <div id="route-options" class="route-options"></div><div class="metrics"><div><span><span data-i18n="路线距离">路线距离</span></span><strong id="distance"></strong></div><div><span><span data-i18n="预计用时">预计用时</span></span><strong id="duration"></strong></div><div><span><span data-i18n="路线模式">路线模式</span></span><strong id="result-mode" class="metric-text"><span data-i18n="轮椅">轮椅</span></strong></div></div>
         <p id="constraints" class="constraint-summary"></p>
-        <p id="recommendation" class="recommendation"></p><ol id="journey-legs" class="journey-legs"></ol><section id="station-evidence" class="station-evidence"></section><details class="compact-details"><summary>通行提示与数据范围</summary><div class="notice"><span class="notice-icon" aria-hidden="true">ⓘ</span><div><h3>出发前需要确认</h3><ul id="limitations"></ul><p id="snap-note"></p></div></div></details>
-        <details class="instructions"><summary>查看分段指引 <span>由路线服务提供，英文</span></summary><ol id="steps"></ol></details>
+        <p id="recommendation" class="recommendation"></p><ol id="journey-legs" class="journey-legs"></ol><section id="station-evidence" class="station-evidence"></section><details class="compact-details"><summary><span data-i18n="通行提示与数据范围">通行提示与数据范围</span></summary><div class="notice"><span class="notice-icon" aria-hidden="true">ⓘ</span><div><h3><span data-i18n="出发前需要确认">出发前需要确认</span></h3><ul id="limitations"></ul><p id="snap-note"></p></div></div></details>
+        <details class="instructions"><summary><span data-i18n="查看分段指引">查看分段指引</span> <span><span data-i18n="由路线服务提供，英文">由路线服务提供，英文</span></span></summary><ol id="steps"></ol></details>
         <p class="source-line" id="result-source"></p>
       </section>
-      <details id="sources" class="compact-details"><summary>数据来源与使用说明</summary><section class="sources">
-        <div class="source-card"><span class="source-card-icon" aria-hidden="true">⌁</span><div><h3>路线有据可查</h3><p>由 openrouteservice 基于 OpenStreetMap 计算，提供路线与距离信息。</p><span id="api-status" class="source-status">正在检查配置…</span></div></div>
-        <div class="source-card"><span class="source-card-icon" aria-hidden="true">◷</span><div><h3>站点设施与故障</h3><p>查看站点设施与交通公告。施工、人流及入口信息可能不完整。</p><span id="tfl-status" class="source-status">TfL / Street Manager · 后续接入</span></div></div>
+      <details id="sources" class="compact-details"><summary><span data-i18n="数据来源与使用说明">数据来源与使用说明</span></summary><section class="sources">
+        <div class="source-card"><span class="source-card-icon" aria-hidden="true">⌁</span><div><h3><span data-i18n="路线有据可查">路线有据可查</span></h3><p><span data-i18n="由 openrouteservice 基于 OpenStreetMap 计算，提供路线与距离信息。">由 openrouteservice 基于 OpenStreetMap 计算，提供路线与距离信息。</span></p><span id="api-status" class="source-status"><span data-i18n="正在检查配置…">正在检查配置…</span></span></div></div>
+        <div class="source-card"><span class="source-card-icon" aria-hidden="true">◷</span><div><h3><span data-i18n="站点设施与故障">站点设施与故障</span></h3><p><span data-i18n="查看站点设施与交通公告。施工、人流及入口信息可能不完整。">查看站点设施与交通公告。施工、人流及入口信息可能不完整。</span></p><span id="tfl-status" class="source-status"><span data-i18n="TfL / Street Manager · 后续接入">TfL / Street Manager · 后续接入</span></span></div></div>
       </section></details>
-      <footer class="footer">地图信息可能不完整。请确认无障碍入口及最后一段通行条件。<br><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">© openrouteservice</a><span> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> · 查询范围为伦敦周边边界框</span></footer>
+      <footer class="footer"><span data-i18n="地图信息可能不完整。请确认无障碍入口及最后一段通行条件。">地图信息可能不完整。请确认无障碍入口及最后一段通行条件。</span><br><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">© openrouteservice</a><span> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> <span data-i18n="· 查询范围为伦敦周边边界框">· 查询范围为伦敦周边边界框</span></span></footer>
     </div>
   </main>
-</body>
-</html>
+
+
+</body></html>

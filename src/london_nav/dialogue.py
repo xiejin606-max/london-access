@@ -1,4 +1,5 @@
 """Bounded intent extraction. Route facts always come from the routing service."""
+from .localization import t, LocalizedLabels
 import json
 import re
 import asyncio
@@ -16,7 +17,7 @@ from .config import Settings
 from .decision_support import consult, is_decision_request, comparison_request, Decision, CoachState, render_decision, evidence_catalog, save_decision_context
 from .assistant_actions import AssistantTask, parse_assistant_task, answer_task
 from .schemas import Model, TravelMode, Preferences
-from .journey_analysis import AnalysisTask, parse_analysis, update_preferences, compare
+from .journey_analysis import AnalysisTask, parse_analysis, update_preferences, compare, ENGLISH_DISTANCE_LIMIT
 
 
 GEMINI_RETRY_BUDGET_S = 30
@@ -129,6 +130,8 @@ def clean_place(value: str) -> str | None:
 
 
 def local_intent(message: str, draft: Draft) -> Intent:
+    # A numeric limit is not a destination introduced by “to”.
+    message = ENGLISH_DISTANCE_LIMIT.sub("", message)
     origin = destination = None
     quiet = None
     if re.search(r'(?:不用|不必|无需|不需要|取消|别).*?(?:拥挤|人少|安静)|(?:ignore|forget).*?(?:crowd|quiet)', message, re.I):
@@ -169,14 +172,14 @@ def local_intent(message: str, draft: Draft) -> Intent:
                   recognized=bool(origin or destination or quiet is not None or accessibility))
 
 
-MODE_NAMES = {'wheelchair':'轮椅','walking':'步行','transit':'公交 / 地铁','taxi':'出租车 / 网约车'}
-HELP = {
+MODE_NAMES = LocalizedLabels({'wheelchair':'轮椅','walking':'步行','transit':'公交 / 地铁','taxi':'出租车 / 网约车'})
+HELP = LocalizedLabels({
     'decision': '“综合分析”和“比较出行方式”按钮在对话输入框下方。“综合分析”会结合你的需求解释取舍；“比较出行方式”会查询轮椅直达、公交和打车参考。先确认起终点即可使用比较。',
     'travel_mode': '出行方式按钮在输入框下方：轮椅、步行、公交 / 地铁、出租车 / 网约车。点击即可切换，也可以直接告诉我“改成轮椅”或“坐公交”。',
     'route_choices': '查询后，候选方案会显示在对话框中。点击方案按钮，或输入“选择第二个方案”，地图和详细行程会同步切换。',
     'current_location': '在下方“规划行程”中，起点和终点输入栏下面有“使用当前位置作为起点”按钮。点击并允许浏览器定位即可；也可以手动搜索起点。',
     'planning': '告诉我起点和目的地，确认具体地点，再选择出行方式并点击“确认并规划行程”按钮。查询后，可以在对话框内切换方案。'
-}
+})
 
 
 def parse_controls(message):
@@ -186,15 +189,16 @@ def parse_controls(message):
     if (ui_question or brief_mode_help) and re.search(r'哪里|在哪|怎么|如何|怎样|where|how',message,re.I) and not re.search(r'从.+(?:到|去)|\bfrom .+ to\b', message, re.I):
         if re.search(r'综合分析|比较出行方式|跨方式', message):
             return {'mode':None,'choice':None,'clarify':False,'help':'decision','pure':True}
-        if re.search(r'按钮|出行|方式|模式|切换|轮椅|交通|公交|公共汽车|巴士|地铁|步行|出租车|打车|travel|mode',message,re.I): help_topic = 'travel_mode'
+        if re.search(r'按钮|出行|方式|模式|切换|轮椅|交通|公交|公共汽车|巴士|地铁|步行|出租车|打车|travel|mode|wheelchair|switch',message,re.I): help_topic = 'travel_mode'
         if re.search(r'方案|第.+条路线|选.*路线|option|route.*select',message,re.I): help_topic = 'route_choices'
         if re.search(r'当前位置|定位|location',message,re.I): help_topic = 'current_location'
         if not help_topic and re.search(r'使用|开始|操作|网站|use|start',message,re.I): help_topic = 'planning'
     if help_topic:
         return {'mode':None,'choice':None,'clarify':False,'help':help_topic,'pure':True}
     text = re.sub(r'(?:不要|不想|不能|不坐|不用|不需要|别|不打|不乘|不走|not|don.t)\s*(?:再|继续|坐|乘|乘坐|用|选择|take\s+){0,3}(?:打车|出租车|网约车|公共汽车|公交|巴士|地铁|公共交通|步行|走路|轮椅模式|轮椅路线|轮椅|taxi|bus|walking|walk)', '', message, flags=re.I)
+    text = re.sub(r'\b(?:do not|don.t|cannot|can.t)\s+(?:(?:switch to|use|select|choose|take)\s+)?(?:the\s+)?(?:wheelchair|taxi|bus|transit|walk(?:ing)?)(?: mode)?', '', text, flags=re.I)
     selected = None
-    for value, pattern in [('wheelchair',r'轮椅(?:路线|模式)|(?:改成|改为|切换成|切换到|换成|选择|选用)轮椅|^轮椅$'),('taxi',r'打车|出租车|网约车|\btaxi\b'),('transit',r'公共汽车|公交|巴士|地铁|公共交通|\bbus\b|\btransit\b'),('walking',r'步行|走路|\bwalk(?:ing)?\b')]:
+    for value, pattern in [('wheelchair',r'轮椅(?:路线|模式)|(?:改成|改为|切换成|切换到|换成|选择|选用)轮椅|^轮椅$|(?:switch to|use|select|choose)\s+(?:the\s+)?wheelchair(?: mode)?[.!]?\s*$'),('taxi',r'打车|出租车|网约车|\btaxi\b'),('transit',r'公共汽车|公交|巴士|地铁|公共交通|\bbus\b|\btransit\b'),('walking',r'步行|走路|\bwalk(?:ing)?\b')]:
         if re.search(pattern,text,re.I): selected=value; break
     # A mode mentioned inside a question is evidence for the model, not a UI action.
     consultation = bool(re.search(r'如果|是否|会不会|能不能|可不可以|适不适合|怎么安排|怎么决定|建议|[？?]', message))
@@ -206,6 +210,11 @@ def parse_controls(message):
         token=match[1]; choice=int(token) if token.isdigit() else '一二三四五六七八九十'.index(token)+1
     clarify = bool(re.search(r'搭车|坐车|乘车',text)) and not selected and not consultation and not re.search(r'不要|不想|不能',text)
     simple_mode = re.fullmatch(r'\s*(?:请|帮我)?(?:我)?(?:还是|想|要)?(?:改成|改为|切换成|切换到|换成|改坐|坐|乘坐|用|选择|选用)?(?:轮椅|出租车|网约车|打车|公共汽车|公交|巴士|地铁|公共交通|步行|走路|搭车|坐车|乘车|taxi|bus|transit|walk(?:ing)?)(?:路线|模式|出行)?(?:吧|了)?[。！!]?\s*', message, re.I)
+    simple_mode = simple_mode or re.fullmatch(r'(?:please )?(?:(?:switch to|use|select|choose|take)(?: the)? )?(?:wheelchair|taxi|bus|transit|walking)(?: mode)?[.!]?', message, re.I)
+    english_choice = re.fullmatch(r'(?:please )?(?:select|choose|use)(?: the)? (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|[1-9]|10)(?: route| option)?[.!]?', message, re.I) or re.fullmatch(r'(?:please )?(?:select|choose|use) (?:route|option) ([1-9]|10)[.!]?', message, re.I)
+    if english_choice:
+        token = english_choice[1].lower()
+        choice = int(token) if token.isdigit() else ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'].index(token) + 1
     pure = bool(choice or ((selected or clarify) and simple_mode))
     return {'mode':selected,'choice':choice,'clarify':clarify,'help':None,'pure':pure}
 
@@ -325,7 +334,7 @@ class DialogueService:
                 request = request.model_copy(update={'preferences': update_preferences(request.preferences, proposed_analysis)})
             result = answer_task(AssistantTask(kind='no_change', route_number=None, topic=None), request, route_context)
             if comparison == 'compare_modes':
-                result.update(action='compare_modes', reply='将一起查询轮椅直达、公交 / 地铁和打车参考方案，再比较接驳、换乘与用时。')
+                result.update(action='compare_modes', reply=t('将一起查询轮椅直达、公交 / 地铁和打车参考方案，再比较接驳、换乘与用时。'))
                 endpoints = local_intent(request.message, request.draft)
                 changes = {k:getattr(endpoints,k) for k in ('origin_query','destination_query') if getattr(endpoints,k)}
                 result['draft'] = request.draft.model_copy(update=changes).model_dump()
@@ -358,7 +367,7 @@ class DialogueService:
                 mode = 'model'
             except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
                 mode = 'local_fallback'
-                warnings.append('对话模型暂不可用，已切换到本地句式助手；你也可以继续使用原有表单。')
+                warnings.append(t('对话模型暂不可用，已切换到本地句式助手；你也可以继续使用原有表单。'))
         if intent.decision and not intent.origin_query and not intent.destination_query and not intent.travel_mode and not intent.route_choice and not intent.help_topic:
             decision_request = request.model_copy(update={'preferences': update_preferences(request.preferences, intent.analysis)}) if intent.analysis else request
             comparison_preferences = update_preferences(decision_request.preferences, intent.analysis.model_copy(update={'action':'preferences'})) if intent.analysis and intent.analysis.action == 'compare' else decision_request.preferences
@@ -411,32 +420,32 @@ class DialogueService:
             changes = {}
         draft = Draft.model_validate({**request.draft.model_dump(), **changes})
         if draft.less_crowded:
-            warnings.append(CROWD_WARNING)
-        warnings.append(ACCESS_WARNING if draft.travel_mode == 'wheelchair' else {'walking': '步行模式不应用轮椅坡度、宽度和路缘限制。', 'transit': '公共交通按全程免台阶、少步行查询，站点设施与故障将在路线中展示。', 'taxi': '打车模式提供行车方案；无障碍车辆、上下车点与入口需确认。'}[draft.travel_mode])
+            warnings.append(t(CROWD_WARNING))
+        warnings.append(t(ACCESS_WARNING) if draft.travel_mode == 'wheelchair' else {'walking': t('步行模式不应用轮椅坡度、宽度和路缘限制。'), 'transit': t('公共交通按全程免台阶、少步行查询，站点设施与故障将在路线中展示。'), 'taxi': t('打车模式提供行车方案；无障碍车辆、上下车点与入口需确认。')}[draft.travel_mode])
         if re.search(r'坡度|路宽|宽度|路缘|平坦|宽一点|incline|width|kerb|slope', request.message, re.I):
-            warnings.append('坡度、宽度和路缘数值不会从描述中自动猜测或修改，请在下方通行条件中设置你能接受的范围。')
+            warnings.append(t('坡度、宽度和路缘数值不会从描述中自动猜测或修改，请在下方通行条件中设置你能接受的范围。'))
         if not intent.recognized:
-            reply = '我还没有确认新的行程信息。请使用句式「从 A 到 B」「我想去 B」或「我在 A」，也可以直接使用下方表单。'
+            reply = t('我还没有确认新的行程信息。请使用句式「从 A 到 B」「我想去 B」或「我在 A」，也可以直接使用下方表单。')
         elif not draft.origin_query and not draft.destination_query:
-            reply = '可以帮你规划行程。你想从哪里出发、去哪里？例如：从特拉法加广场到大英博物馆。'
+            reply = t('可以帮你规划行程。你想从哪里出发、去哪里？例如：从特拉法加广场到大英博物馆。')
         elif not draft.origin_query:
-            reply = f'目的地是「{draft.destination_query}」。你想从哪里出发？可以回复「我在……」。'
+            reply = t('目的地是「{p0}」。你想从哪里出发？可以回复「我在……」。', p0=draft.destination_query)
         elif not draft.destination_query:
-            reply = f'起点是「{draft.origin_query}」。你想去哪里？'
+            reply = t('起点是「{p0}」。你想去哪里？', p0=draft.origin_query)
         else:
-            reply = f'行程草稿：从「{draft.origin_query}」到「{draft.destination_query}」。请确认下方具体地点，再点击规划；原有表单的通行条件会用于这次查询。'
+            reply = t('行程草稿：从「{p0}」到「{p1}」。请确认下方具体地点，再点击规划；原有表单的通行条件会用于这次查询。', p0=draft.origin_query, p1=draft.destination_query)
         if action == 'help':
             reply = HELP[intent.help_topic]
             if intent.help_topic == 'route_choices' and not request.route_count:
-                reply = '当前还没有路线方案。先确认起终点并规划行程，方案按钮会显示在对话框中。'
+                reply = t('当前还没有路线方案。先确认起终点并规划行程，方案按钮会显示在对话框中。')
         elif action == 'clarify_transport':
-            reply = '你想乘公共交通，还是出租车 / 网约车？请点击输入框下方对应的出行方式。'
+            reply = t('你想乘公共交通，还是出租车 / 网约车？请点击输入框下方对应的出行方式。')
         elif action == 'select_route':
-            reply = f'已选择方案 {route_index + 1}，地图和行程详情已同步。'
+            reply = t('已选择方案 {p0}，地图和行程详情已同步。', p0=route_index + 1)
         elif action == 'unavailable_route':
-            reply = '当前没有这个编号的方案。请先查询路线，再从当前方案中选择。'
+            reply = t('当前没有这个编号的方案。请先查询路线，再从当前方案中选择。')
         elif intent.travel_mode and intent.recognized:
-            reply = f'出行方式已切换为{MODE_NAMES[draft.travel_mode]}。' + ('起终点已保留。' if draft.origin_query and draft.destination_query else reply)
+            reply = t('出行方式已切换为{p0}。', p0=MODE_NAMES[draft.travel_mode]) + (t('起终点已保留。') if draft.origin_query and draft.destination_query else reply)
         return {'mode_requested': bool(intent.travel_mode and action == 'update'), 'preferences': update_preferences(request.preferences, intent.analysis).model_dump() if intent.analysis else request.preferences.model_dump(), 'action': action, 'route_index': route_index, 'help_topic': intent.help_topic, 'reply': reply, 'draft': draft.model_dump(), 'mode': mode, 'warnings': warnings,
                 'provider': self.settings.chat_provider if mode == 'model' else None,
                 'recognized': intent.recognized, 'requires_confirmation': True, 'crowding_verified': False}
@@ -458,11 +467,11 @@ class DialogueService:
             if previous is None or eligible is None:
                 index = None
                 analysis['recommended_index'] = None
-                analysis['reply'] = '当前没有可采用的推荐。请先比较当前方案，或重新查询路线。'
+                analysis['reply'] = t('当前没有可采用的推荐。请先比较当前方案，或重新查询路线。')
             else:
                 index = previous
                 analysis['recommended_index'] = previous
-                analysis['reply'] = f'已选择之前推荐的方案 {previous + 1}。'
+                analysis['reply'] = t('已选择之前推荐的方案 {p0}。', p0=previous + 1)
         if context is not None and context.get('revision') == context_revision:
             context['recommended_index'] = index
             context['criterion'] = analysis['criterion']
@@ -470,9 +479,9 @@ class DialogueService:
             context['comparison_preferences'] = comparison_preferences.model_dump()
         prefix = ''
         if preferences != request.preferences or intent.action == 'preferences':
-            prefix = '出行偏好已更新，后续查询会继续使用。\n'
+            prefix = t('出行偏好已更新，后续查询会继续使用。\n')
         if re.search(r'避开台阶|不要台阶|免台阶', request.message):
-            prefix += '已保留避开台阶要求。公共交通按免台阶条件查询；步行与打车的轮椅通行条件需单独确认。\n'
+            prefix += t('已保留避开台阶要求。公共交通按免台阶条件查询；步行与打车的轮椅通行条件需单独确认。\n')
         return {'action': 'advice', 'reply': prefix + analysis['reply'], 'analysis': analysis,
                 'route_index': index if intent.action in ('select', 'accept') else None,
                 'preferences': preferences.model_dump(), 'draft': request.draft.model_dump(),
