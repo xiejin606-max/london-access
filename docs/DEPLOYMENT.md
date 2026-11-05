@@ -2,7 +2,7 @@
 
 ## 状态与顺序
 
-先将不含凭据的项目代码上传 GitHub 私有仓库，再连接 Render。仓库提供部署配置，尚未完成真实公网验收；不得把准备好文件视为已经上线。
+现有测试服务已上线，Street Manager 的 Permit、Activity、Section 58 三类订阅均已确认。后续更新先在本地完成回归与实际导航验证，再推送 GitHub，并在 Render 手动部署已验证的提交。
 
 方案为一个 Render Free Web Service，托管 FastAPI 网页和 Street Manager HTTPS 接收接口；Firestore Standard 保存施工通知、订阅状态和测试版请求限额。无需购买域名。
 
@@ -85,7 +85,7 @@ https://你的服务名.onrender.com/api/street-manager/notifications
 
 消息体最多 512 KiB。保存完成后才返回成功，临时网络／数据库错误返回 503。内层数据不能解析时保留原文；对象按事件时间更新，不能把 schema version 当成施工修订号。
 
-数据覆盖仅从订阅开始。当前接收整个所订阅主题，尚未按伦敦筛选；全国通知量可能很快消耗免费数据库额度。上线后先观察事件计数、Firestore 用量和 SNS 投递，不能假定项目小就必然不会超额。
+数据覆盖仅从订阅开始。原始通知保留整个所订阅主题，地图与路线目录按伦敦查询边界框筛选；全国通知量可能很快消耗免费数据库额度。上线后先观察事件计数、Firestore 用量和 SNS 投递，不能假定项目小就必然不会超额。
 
 ## 请求限额与免费额度
 
@@ -107,4 +107,25 @@ SNS 重试耗尽后可能丢弃消息；需要更高可靠性时，应增加可�
 - **503**：读取／写入失败、上游暂不可用或接口未启用；查看不含消息正文的错误类型日志。
 - **429**：应用请求限额或外部服务额度不足；按实际来源处理。
 
-目前接收成功不等于已完成路线施工匹配，页面不应因此宣称道路通行状态已经完整核实。
+接收、空间匹配与现场通行是不同层面的证据。页面显示已收到记录附近的风险，不宣称道路通行状态完整核实，也不保证自动绕行。
+
+## 道路动态版本升级
+
+部署新版本后，使用同一 Firestore 服务账号、项目和数据库环境运行一次：
+
+```sh
+uv run --frozen python deploy/backfill_roadworks.py
+```
+
+该命令读取已验证的 `objects`，在事务中重新读取最新对象，构建 `roadworks_v2` 分片目录和 `meta/roadworks_index_v2` 完成标志。可重复执行，旧记录不覆盖较新的工程状态。未初始化时接口明确显示正在准备。新增通知自动维护目录，不需要定时全表扫描。
+
+本地用独立 SQLite 数据库测试真实快照：
+
+```sh
+STORAGE_BACKEND=sqlite DATA_PATH=.runtime/roadworks-local.db uv run python deploy/backfill_roadworks.py --snapshot .runtime/street-manager-snapshot.json
+PUBLIC_BASE_URL=http://127.0.0.1:8001 STREET_MANAGER_ENABLED=true DATA_PATH=.runtime/roadworks-local.db uv run uvicorn london_nav.app:app --host 127.0.0.1 --port 8001
+```
+
+快照只用于本地验收，不会上传 GitHub。`/api/roadworks?bbox=west,south,east,north` 返回最多 300 条地图事件；`truncated` 表示需要缩小地图范围。路线分析检查整个目录，响应带 `roadworks.status`、匹配距离、风险类别、最近接收时间及覆盖范围。无法定位的事件、缺失的地面几何、读取失败和超过 24 小时未收到通知均不会返回完整检查状态。
+
+目录以工程标识维护最新生命周期，保留结束状态以避免旧许可证重新激活工程。每个分片有 700 KB 上限；达到上限会拒绝确认该次通知并返回 503，需扩充分片或迁移后再恢复。目录缓存每 120 秒最多读取 16 个分片及元数据；每个服务实例独立计费，原始通知与事务仍消耗额外数据库额度。

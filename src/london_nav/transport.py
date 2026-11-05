@@ -197,6 +197,7 @@ class TransportPlanner:
                     if not is_walk and legs and legs[-1]['mode'] != 'walking':
                         detail = t('换乘：从 {p0} 前往 {p1}。换乘通道待确认。 ', p0=legs[-1]['arrival'], p1=point_name(start)) + detail
                     legs.append({'title':title, 'detail':detail, 'mode':mode,
+                                 'geometry':geometry.model_dump(),
                                  'departure':point_name(start),'arrival':point_name(end),
                                  'duration_s':number(leg['duration'])*60, 'distance_m':metres,
                                  'departure_time':leg.get('departureTime'), 'arrival_time':leg.get('arrivalTime')})

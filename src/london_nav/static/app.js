@@ -163,6 +163,7 @@ function showRoute(data, index = data.analysis?.recommended_index ?? 0, renderOn
     }
   }
   i18n.register(data.translations);
+  window.roadworksUi?.renderRoute(route.roadworks || null);
   $("route-options").replaceChildren();
   data.routes.forEach((option, i) => {
     if (data.routes.length === 1) return;
@@ -304,6 +305,7 @@ $("download-route").addEventListener("click", () => {
   const data = {type: "FeatureCollection", features: state.latest.routes.map((route) => ({type: "Feature", geometry: route.geometry,
     properties: {distance_m: route.distance_m, duration_s: route.duration_s, queried_at: state.latest.queried_at,
       dynamic_data_checked: state.latest.dynamic_data_checked, travel_mode: route.travel_mode, legs: route.legs, station_checks: route.station_checks, crowding_verified: false, attribution: state.latest.source.name, limitations: state.latest.limitations}}))};
+  data.features.forEach((feature,index)=>{feature.properties.roadworks=state.latest.routes[index].roadworks;});
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/geo+json"}));
   const a = document.createElement("a"); a.href = url; a.download = "london-wheelchair-route.geojson"; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -320,6 +322,7 @@ if (window.L) {
     selectPlace(state.pick, {id: `map-${lat.toFixed(6)}-${lng.toFixed(6)}`, label: t`地图选点 ${lat.toFixed(5)}, ${lng.toFixed(5)}`, lat, lon: lng, source: "map"});
   });
 } else { uiText($("map-hint"), () => t("地图组件未能加载，请刷新页面；仍可搜索地点并查询文字路线。")); }
+window.roadworksUi?.connect(state.map,api);
 api("/api/status").then((data) => { uiText($("api-status"), () => data.ors_configured ? t("路线服务已配置") : t("路线服务待配置 · 请填写 api/.env 并重启")); })
   .catch(() => { uiText($("api-status"), () => t("无法读取配置状态")); });
 

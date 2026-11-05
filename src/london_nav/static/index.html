@@ -2,8 +2,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="用对话或表单规划伦敦轮椅路线，查看真实路线和未核实的信息。" data-i18n-content="用对话或表单规划伦敦轮椅路线，查看真实路线和未核实的信息。">
   <title data-i18n="London Access · 无障碍出行">London Access · 无障碍出行</title>
-  <link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/styles.css?v=20261030-1">
-  <script defer="" src="/static/vendor/leaflet.js"></script><script defer="" src="/static/i18n.js?v=20261030-1"></script><script defer="" src="/static/app.js?v=20261030-1"></script><script defer="" src="/static/chat.js?v=20261030-1"></script>
+  <link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/styles.css?v=20261105-1">
+  <script defer="" src="/static/vendor/leaflet.js"></script><script defer="" src="/static/i18n.js?v=20261105-1"></script><script defer="" src="/static/roadworks.js?v=20261105-1"></script><script defer="" src="/static/app.js?v=20261105-1"></script><script defer="" src="/static/chat.js?v=20261105-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#planner"><span data-i18n="跳到路线规划">跳到路线规划</span></a>
@@ -86,6 +86,8 @@
         </form>
         <div class="map-panel">
           <div class="map-heading"><div><h2><span data-i18n="路线地图">路线地图</span></h2><p id="map-hint"><span data-i18n="选择起终点后查看路线">选择起终点后查看路线</span></p></div><button id="reset-map" class="small-button" type="button"><span data-i18n="回到伦敦">回到伦敦</span></button></div>
+          <div class="roadworks-toolbar"><label><input id="roadworks-toggle" type="checkbox" checked><span data-i18n="道路动态">道路动态</span></label><span id="roadworks-legend"><span class="roadwork-key high"></span><span data-i18n="重点确认">重点确认</span><span class="roadwork-key medium"></span><span data-i18n="施工 / 活动">施工 / 活动</span><span class="roadwork-key info"></span><span data-i18n="开挖限制">开挖限制</span></span><button id="roadworks-refresh" type="button" class="small-button" data-i18n="刷新">刷新</button></div>
+          <p id="roadworks-status" class="roadworks-status" role="status" data-i18n="正在更新道路动态…">正在更新道路动态…</p>
           <div id="map" aria-label="伦敦路线地图" data-i18n-aria-label="伦敦路线地图"></div>
           <div class="map-footer"><span><span class="dot"></span> OpenStreetMap</span><span id="route-state"><span data-i18n="等待选择起终点">等待选择起终点</span></span></div>
         </div>
@@ -95,13 +97,14 @@
         <div class="results-heading"><div><div class="eyebrow"><span data-i18n="查询结果">查询结果</span></div><h2><span data-i18n="你的路线方案">你的路线方案</span></h2></div><button id="download-route" class="small-button" type="button"><span data-i18n="下载路线 GeoJSON">下载路线 GeoJSON</span></button></div>
         <div id="route-options" class="route-options"></div><div class="metrics"><div><span><span data-i18n="路线距离">路线距离</span></span><strong id="distance"></strong></div><div><span><span data-i18n="预计用时">预计用时</span></span><strong id="duration"></strong></div><div><span><span data-i18n="路线模式">路线模式</span></span><strong id="result-mode" class="metric-text"><span data-i18n="轮椅">轮椅</span></strong></div></div>
         <p id="constraints" class="constraint-summary"></p>
-        <p id="recommendation" class="recommendation"></p><ol id="journey-legs" class="journey-legs"></ol><section id="station-evidence" class="station-evidence"></section><details class="compact-details"><summary><span data-i18n="通行提示与数据范围">通行提示与数据范围</span></summary><div class="notice"><span class="notice-icon" aria-hidden="true">ⓘ</span><div><h3><span data-i18n="出发前需要确认">出发前需要确认</span></h3><ul id="limitations"></ul><p id="snap-note"></p></div></div></details>
+        <p id="recommendation" class="recommendation"></p><section id="roadworks-route" class="roadworks-route" hidden></section><button id="roadworks-recheck" type="button" class="small-button" hidden data-i18n="道路记录有更新 · 重新分析路线">道路记录有更新 · 重新分析路线</button><ol id="journey-legs" class="journey-legs"></ol><section id="station-evidence" class="station-evidence"></section><details class="compact-details"><summary><span data-i18n="通行提示与数据范围">通行提示与数据范围</span></summary><div class="notice"><span class="notice-icon" aria-hidden="true">ⓘ</span><div><h3><span data-i18n="出发前需要确认">出发前需要确认</span></h3><ul id="limitations"></ul><p id="snap-note"></p></div></div></details>
         <details class="instructions"><summary><span data-i18n="查看分段指引">查看分段指引</span> <span><span data-i18n="由路线服务提供，英文">由路线服务提供，英文</span></span></summary><ol id="steps"></ol></details>
         <p class="source-line" id="result-source"></p>
       </section>
       <details id="sources" class="compact-details"><summary><span data-i18n="数据来源与使用说明">数据来源与使用说明</span></summary><section class="sources">
         <div class="source-card"><span class="source-card-icon" aria-hidden="true">⌁</span><div><h3><span data-i18n="路线有据可查">路线有据可查</span></h3><p><span data-i18n="由 openrouteservice 基于 OpenStreetMap 计算，提供路线与距离信息。">由 openrouteservice 基于 OpenStreetMap 计算，提供路线与距离信息。</span></p><span id="api-status" class="source-status"><span data-i18n="正在检查配置…">正在检查配置…</span></span></div></div>
         <div class="source-card"><span class="source-card-icon" aria-hidden="true">◷</span><div><h3><span data-i18n="站点设施与故障">站点设施与故障</span></h3><p><span data-i18n="查看站点设施与交通公告。施工、人流及入口信息可能不完整。">查看站点设施与交通公告。施工、人流及入口信息可能不完整。</span></p><span id="tfl-status" class="source-status"><span data-i18n="TfL / Street Manager · 后续接入">TfL / Street Manager · 后续接入</span></span></div></div>
+        <div class="source-card"><span class="source-card-icon" aria-hidden="true">◇</span><div><h3>Street Manager · DfT</h3><p data-i18n="地图展示订阅以来收到的道路事件，并检查路线附近的施工与通行影响。">地图展示订阅以来收到的道路事件，并检查路线附近的施工与通行影响。</p><a href="https://department-for-transport-streetmanager.github.io/street-manager-docs/open-data/" target="_blank" rel="noopener noreferrer" class="source-status">Contains public sector information licensed under the Open Government Licence v3.0</a></div></div>
       </section></details>
       <footer class="footer"><span data-i18n="地图信息可能不完整。请确认无障碍入口及最后一段通行条件。">地图信息可能不完整。请确认无障碍入口及最后一段通行条件。</span><br><a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">© openrouteservice</a><span> · </span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span> <span data-i18n="· 查询范围为伦敦周边边界框">· 查询范围为伦敦周边边界框</span></span></footer>
     </div>

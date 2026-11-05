@@ -23,6 +23,14 @@ class SQLiteStore:
                 return json.loads(row[0]) if row else None
         return await asyncio.to_thread(read)
 
+    async def scan(self, namespace):
+        """Administrative backfill only; serving requests never scan raw history."""
+        def read():
+            with closing(sqlite3.connect(self.path, timeout=5)) as db:
+                return [json.loads(row[0]) for row in db.execute(
+                    'SELECT payload FROM documents WHERE namespace=? ORDER BY key', (namespace,))]
+        return await asyncio.to_thread(read)
+
     async def transact(self, keys, change):
         def execute():
             with closing(sqlite3.connect(self.path, timeout=5)) as db:
@@ -56,6 +64,20 @@ class FirestoreStore:
     async def get(self, namespace, key):
         snapshot = await self.reference((namespace, key)).get(retry=None, timeout=5)
         return json.loads(snapshot.to_dict()['payload']) if snapshot.exists else None
+
+    async def scan(self, namespace):
+        from google.cloud.firestore_v1.base_query import FieldFilter
+        collection = self.client.collection('nav_documents').where(filter=FieldFilter('kind', '==', namespace))
+        values, cursor = [], None
+        while True:
+            query = collection.order_by('__name__').limit(250)
+            if cursor is not None:
+                query = query.start_after(cursor)
+            page = [doc async for doc in query.stream(retry=None, timeout=10)]
+            values.extend(json.loads(doc.to_dict()['payload']) for doc in page)
+            if len(page) < 250:
+                return values
+            cursor = page[-1]
 
     async def transact(self, keys, change):
         from google.cloud.firestore_v1.async_transaction import async_transactional

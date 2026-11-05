@@ -92,6 +92,7 @@ LIMITS = LocalizedLabels({
 
 
 def answer_task(task, request, context):
+    from .roadworks import advice_lines
     action, next_action = 'information', None
     if task.kind == 'no_change':
         reply = t('保持当前行程，没有重新查询或切换方案。')
@@ -109,6 +110,13 @@ def answer_task(task, request, context):
         reply = t('我可以确认起终点，规划轮椅、步行、公交 / 地铁和打车行程，比较不同出行方式、结合最近对话分析取舍、解释分段路线与注意事项，按你的偏好调整，并在出发前刷新。\n例如：“第二个方案怎么走”“少换乘优先”“接驳最多500米”“重新检查路线”。')
     elif task.kind == 'data_limits':
         reply = LIMITS[task.topic or 'general']
+        if task.topic in ('roadworks', 'general') and context and any(f.get('roadworks') for f in context.get('routes', [])):
+            facts = context['routes']
+            index = request.selected_index if request.selected_index is not None else context.get('recommended_index')
+            fact = next((f for f in facts if f['index'] == index), facts[0])
+            reply = join('\n', [describe(fact), *advice_lines(fact.get('roadworks'))])
+            if task.topic == 'general':
+                reply += t('\n实时人流、最近电梯位置和车辆轮椅位仍缺少完整数据。')
         next_action = 'refresh' if task.topic == 'roadworks' else None
     else:
         facts = (context or {}).get('routes', [])
@@ -123,6 +131,7 @@ def answer_task(task, request, context):
             reply = t('当前没有这个编号的方案，请从现有方案中选择要查看的行程。')
         else:
             lines = [describe(fact) + t('。')]
+            lines.extend(advice_lines(fact.get('roadworks')))
             if task.kind == 'itinerary':
                 for position, leg in enumerate(fact.get('legs', []), 1):
                     detail = t(leg['title']) if leg.get('title') else t('行程段')

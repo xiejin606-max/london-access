@@ -155,6 +155,8 @@ def summarize(routes):
                       'legs': [{key: value[:500] for key in ('title', 'detail', 'departure', 'arrival', 'departure_time', 'arrival_time')
                                 if isinstance(value := leg.get(key), str)} for leg in legs[:20]],
                       'notices': notices[:12]})
+        if route.get('roadworks'):
+            facts[-1]['roadworks'] = deepcopy(route['roadworks'])
     return facts
 
 
@@ -248,10 +250,15 @@ def compare(facts, preferences, criterion=None, selected_index=None):
             value = fact.get('comparison_duration_s') if name == 'duration_s' and fact.get('uses_total_time') else fact[name]
             return value if value is not None else math.inf
         walking = metric('walking_m') if fact['walking_complete'] else math.inf
+        road = fact.get('roadworks')
+        risk = (road.get('status') != 'ok', road.get('risk_score', 0)) if road else (False, 0)
         values = {'fewest_transfers': (metric('transfers'), walking, metric('duration_s')),
                   'least_walking': (walking, metric('transfers'), metric('duration_s')),
                   'fastest': (metric('duration_s'), walking, metric('transfers'))}
-        return values.get(priority, (not fact['checks_complete'] if fact['mode'] == 'transit' else False, walking, metric('transfers'), metric('duration_s')))
+        if priority in values:
+            original = values[priority]
+            return (original[0], *risk, *original[1:])
+        return (*risk, not fact['checks_complete'] if fact['mode'] == 'transit' else False, walking, metric('transfers'), metric('duration_s'))
     candidates.sort(key=key)
     best = candidates[0] if candidates else None
     result = {'recommended_index': best['index'] if best else None, 'criterion': priority,
@@ -267,6 +274,11 @@ def compare(facts, preferences, criterion=None, selected_index=None):
             lines.append(t('当前选择：') + describe(selected) + t('。'))
     if best:
         lines.append(t('按「{p0}」比较，当前方案中建议选择方案 {p1}。', p0=LABELS[priority], p1=best['index'] + 1))
+        if best.get('roadworks'):
+            from .roadworks import advice_lines
+            lines.extend(advice_lines(best['roadworks']))
+            if priority in ('balanced','wheelchair') and any(f.get('roadworks',{}).get('risk_score',0) > best['roadworks']['risk_score'] for f in candidates):
+                lines.append(t('这条方案附近已报告的道路影响较少；未进行自动绕行验证。'))
         primary = {'fewest_transfers': 'transfers', 'least_walking': 'walking_m', 'fastest': 'comparison_duration_s' if best.get('uses_total_time') else 'duration_s'}.get(priority)
         if primary:
             tied = [f for f in candidates if f[primary] == best[primary]]

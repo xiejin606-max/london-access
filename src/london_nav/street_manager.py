@@ -6,6 +6,7 @@ import json
 import zlib
 
 from .sns import OFFICIAL_TOPICS, SnsVerifier, utc_timestamp
+from .roadworks import shard_key, update_shard, INDEX_META
 
 META = ('meta', 'street_manager')
 
@@ -41,8 +42,9 @@ class StreetManager:
         self.verifier = SnsVerifier(client, allowed_topics)
 
     async def status(self):
+        index = await self.store.get(*INDEX_META)
         return {**(await self.store.get(*META) or initial_status()), 'enabled': True,
-                'route_matching_enabled': False, 'coverage': 'events_since_subscription',
+                'route_matching_enabled': bool(index and index.get('complete')), 'coverage': 'events_since_subscription',
                 'allowed_topics': sorted(self.verifier.allowed_topics)}
 
     async def receive(self, envelope):
@@ -70,7 +72,8 @@ class StreetManager:
         event = parse_event(raw)
         event_key = ('events', topic + ':' + envelope['MessageId'])
         object_key = ('objects', event['object_type'] + ':' + event['object_reference']) if event else None
-        keys = [META, event_key] + ([object_key] if object_key else [])
+        index_key = shard_key(event) if event else None
+        keys = [META, event_key] + ([object_key, index_key] if object_key else [])
         record = {'message_id': envelope['MessageId'], 'topic': topic,
                   'published_at': envelope['Timestamp'], 'received_at': received,
                   'parsed': bool(event), 'encoding': 'zlib+base64',
@@ -92,6 +95,9 @@ class StreetManager:
                 # Equal timestamps are retained in the inbox without arbitrarily replacing state.
                 if old is None or utc_timestamp(event['event_time']) > utc_timestamp(old['event_time']):
                     updates[object_key] = event
+                    updated = update_shard(before[index_key], event)
+                    if updated != before[index_key] and (updated['items'] or before[index_key]):
+                        updates[index_key] = updated
             return {'status': 'stored', 'parsed': bool(event)}, updates
 
         return await self.store.transact(keys, ingest)

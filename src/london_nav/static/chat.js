@@ -7,7 +7,7 @@
   let history = [], pendingComparison = false;
   let coachState = {}, lastReviewedContext = null;
   let selectedModel = null;
-  const chatHelp = () => t("请选择准确地点。实时人流与施工信息暂不可用。");
+  const chatHelp = () => t("请选择准确地点。道路动态会随路线查询核对，实时人流暂不可用。");
   function showModelHelp() {
     const label = el("chat-model").selectedOptions[0]?.textContent || t("所选模型");
     uiText(el("chat-help"), () => selectedModel === "local" ? chatHelp() :
@@ -365,7 +365,7 @@
     selectedModel = data.chat_models.some(model => model.id === saved) ? saved : data.default_chat_model;
     picker.value = selectedModel; picker.disabled = false; showModelHelp();
     uiText(el("chat-mode"), () => t("规划行程 · 综合建议 · 调整偏好"));
-    uiText(el("tfl-status"), () => data.tfl_configured ? t("站点与交通公告：TfL") : t("TfL 待配置 · Street Manager 待接入"));
+    uiText(el("tfl-status"), () => data.tfl_configured ? t("站点与交通公告：TfL") : t("TfL 待配置"));
   }).catch(() => { uiText(el("chat-mode"), () => t("暂时无法连接对话服务")); });
   el("chat-model").addEventListener("change", () => {
     // Keep route state and conversation history; discard any old model response.

@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import asyncio
 import json
 import logging
+import math
 from pathlib import Path
 
 import httpx
@@ -23,6 +24,7 @@ from .sns import VerificationError
 from .deployment import protect_beta, RequestSizeLimit, MAX_REQUEST_BYTES
 from .storage import make_store
 from .street_manager import StreetManager
+from .roadworks import Roadworks, coverage_note
 
 STATIC = Path(__file__).parent / "static"
 
@@ -46,6 +48,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
                         await app.state.store.transact([key], lambda before: (True, {} if before[key] else {
                             key: {'created_at': datetime.now(timezone.utc).isoformat()}}))
                 app.state.street_manager = StreetManager(app.state.store, app.state.street_client, settings.street_manager_topics) if settings.street_manager_enabled else None
+                app.state.roadworks = Roadworks(app.state.store) if settings.street_manager_enabled else None
             except Exception as exc:
                 raise RuntimeError('Data store initialization failed: ' + type(exc).__name__) from None
             yield
@@ -130,10 +133,26 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     @app.get("/api/status")
     async def status():
         return {"phase": 1, "ors_configured": settings.ors_configured, "tfl_configured": settings.tfl_configured,
-                "dynamic_data_checked": False, "chat_available": True,
+                "dynamic_data_checked": False, "street_manager_enabled": settings.street_manager_enabled, "chat_available": True,
                 "chat_models": settings.chat_models, "default_chat_model": settings.default_chat_model,
                 "chat_provider": settings.chat_provider if settings.chat_model_configured else None,
                 "chat_mode": "model" if settings.chat_model_configured else "local"}
+
+    @app.get('/api/roadworks')
+    async def roadworks(request: Request, bbox: str | None = Query(default=None, max_length=160)):
+        bounds = None
+        if bbox is not None:
+            try:
+                bounds = [float(x) for x in bbox.split(',')]
+                west, south, east, north = bounds
+                if not all(math.isfinite(x) for x in bounds) or not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+                    raise ValueError
+            except ValueError:
+                return JSONResponse({'error': {'code':'invalid_bounds', 'message':t('地图范围无效。')}}, status_code=422)
+        service = request.app.state.roadworks
+        result = await service.map_data(bounds) if service else {'type':'FeatureCollection','features':[],
+                  'status':'disabled','total':0,'truncated':False,'note':coverage_note('disabled')}
+        return {**result, 'translations':dict(translations.get())}
 
     @app.post("/api/chat")
     async def chat(body: ChatRequest, request: Request):
@@ -202,9 +221,20 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     @app.post("/api/routes/compare")
     async def multimodal(body: RouteRequest, request: Request):
         result = await compare_modes(request.app.state.transport, body)
-        return route_context(result, body, request)
+        return await route_context(result, body, request)
 
-    def route_context(result, body, request):
+    async def route_context(result, body, request):
+        if request.app.state.roadworks:
+            for route in result['routes']:
+                if route.get('travel_mode') == 'taxi':
+                    route['access_points'] = [{'type':'Point','coordinates':[place.lon,place.lat]} for place in (body.origin,body.destination)]
+            await request.app.state.roadworks.assess(result['routes'])
+            result['roadworks_checked'] = all(r['roadworks']['status'] in ('ok', 'partial') for r in result['routes'])
+            # Replace superseded provider scope copy, retaining other measurement limitations.
+            for owner in [result, *result['routes']]:
+                owner['limitations'] = [note for note in owner.get('limitations', []) if not any(
+                    phrase in canonical_data(note) for phrase in ('尚未检查实时施工', '未核验实时施工', '尚未接入 Street Manager'))]
+            result['limitations'].append(t('实时人流、路面宽度和无障碍入口仍需确认。'))
         facts = summarize(canonical_data(result['routes']))
         result['analysis'] = compare(facts, body.preferences)
         result['context_id'] = request.app.state.contexts.put(facts, result['analysis']['recommended_index'], result['queried_at'])
@@ -221,7 +251,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
             for route in result['routes']:
                 route['comparison_duration_s'] = transit_elapsed(route.get('departure_time'), route.get('duration_s'), started)
                 route['time_basis'] = t('含出发前等待的估算') if route['comparison_duration_s'] is not None else t('行程时间；出发等待待确认')
-        return route_context(result, body, request)
+        return await route_context(result, body, request)
 
     @app.get("/")
     async def home():

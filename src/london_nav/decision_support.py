@@ -67,10 +67,13 @@ def is_decision_request(request):
 
 
 def evidence_catalog(context):
+    from .roadworks import advice_lines
     rows = []
     for f in (context or {}).get('routes', []):
         prefix = str(f['index'])
         rows.append({'id': prefix + ':summary', 'text': describe(f) + t('。')})
+        for i, line in enumerate(advice_lines(f.get('roadworks'))):
+            rows.append({'id':prefix + ':roadworks:' + str(i), 'text': t('方案 {p0}：',p0=f['index']+1) + line})
         if f['mode'] == 'transit':
             rows.append({'id': prefix + ':access', 'text': t('方案 {p0}：', p0=f['index']+1) + (t('站点故障查询已完成，入口和通道仍待确认。') if f['checks_complete'] else t('部分站点故障状态尚未确认。'))})
             if not f['walking_complete']:
