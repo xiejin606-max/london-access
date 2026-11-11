@@ -33,5 +33,9 @@
 
 - [x] Verify real cloud legacy reads and compressed roundtrip using a temporary synthetic document, then remove it.
 - [x] Review full change and document activation, rollback and hosting choices; address explicit gzip rejection before publishing.
-- [ ] Sync only task files into the existing isolated publication checkout on a codex branch; commit and push authorized main without force.
-- [ ] Report that suspended Render has not deployed these changes.
+- [x] Sync only task files into the existing isolated publication checkout on a codex branch; commit and push authorized main without force.
+- [x] Report that suspended Render has not deployed these changes.
+
+## Subsequent deployment
+
+Commit `997eb12` was later deployed on 11 November 2026 after the user added a payment method. Hobby and Free compute were retained. Compatible readers were deployed before compressed writes were enabled. Real route, model, event and compression checks are recorded in [DEPLOYMENT.md](../../DEPLOYMENT.md). The suspension statement above describes the initial publication checkpoint.

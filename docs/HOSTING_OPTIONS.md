@@ -1,20 +1,35 @@
-# 部署与域名选择
+# Hosting and domain options
 
-核对日期：2026-11-11。
+Reviewed on **11 November 2026**. This is a comparison of deployment choices, not a commitment to a paid plan. Check current provider pricing before changing services.
 
-域名是网站地址；服务器或托管平台负责运行 Python 网站和接收 Street Manager HTTPS 通知。单独购买域名不能恢复被暂停的 Render 服务，也不能消除服务器流量费用。可先使用平台提供的 HTTPS 地址，之后再绑定域名。[Cloudflare 域名注册](https://developers.cloudflare.com/registrar/)
+A domain provides a website address. Hosting runs the Python application and receives Street Manager HTTPS notifications. A domain purchase alone does not supply a server or additional network transfer. The beta can use a platform-provided HTTPS address; a custom domain can be added later. See [Cloudflare Registrar](https://developers.cloudflare.com/registrar/).
 
-| 选择 | 成本和适用情况 | 需要准备 |
+> 中文说明：域名是地址，托管平台负责运行网站。购买域名不会增加服务器流量，也不会解除托管平台的暂停状态。
+
+## Options
+
+| Option | Cost model and fit | Preparation |
 | --- | --- | --- |
-| Google Cloud Run | 有按请求计费的免费额度；CPU、内存、互联网流量、构建和数据库费用仍需分别核算。现有 Docker 网站可复用。 | 给现有 Google 项目启用计费；优先选与 Firestore 相同的 europe-west2。 |
-| DigitalOcean VPS | Basic 1 GiB 机器公开价格 $6/月，含 1000 GiB 传输；税费、备份、其他服务另计。适合愿意维护服务器的持续运行测试版。 | 注册账号和支付方式，部署 Docker、HTTPS、备份和系统更新。 |
-| Oracle Always Free | 有免费 VM，但存在地区容量不足和闲置资源回收条件；不宜当作无需维护的稳定接收服务。 | Oracle 账号、账号验证、可用区域容量和 Linux 运维。 |
-| 留在 Render | 迁移工作最少；仍须处理本月额度耗尽。压缩不能解除已发生的暂停。绑定付款方式后可能产生额外费用。 | 按账户后台确认计费和服务实例方案。 |
+| Keep Render | Least migration work. The current project keeps Hobby and Free compute, with a payment method for excess usage. Free-instance sleep still applies. | Monitor Billing and Metrics; treat workspace, compute and bandwidth as separate charges. |
+| Google Cloud Run | Request-based free allowances are available; CPU, memory, public egress, builds and database usage still need separate accounting. The Docker application can be reused. | Enable Google Cloud billing; prefer the same region as Firestore, currently `europe-west2`. |
+| DigitalOcean VPS | At review time, the Basic 1 GiB plan lists $6/month with 1,000 GiB transfer; tax, backups and other services are separate. Suitable for a small always-running deployment with server maintenance. | Account and payment method, Docker, HTTPS, backups and operating-system updates. |
+| Oracle Always Free | Free VMs are available subject to regional capacity and idle-resource reclamation rules. | Account verification, available capacity and Linux administration. |
+| Cloudflare Workers / Containers | Workers require compatibility checks for this Python/geospatial stack. Containers can reuse a Docker runtime but have their own paid-plan and usage requirements. | Validate the execution environment, entry point, persistent storage and usage pricing before migration. |
 
-来源：[Cloud Run 价格与同区域传输](https://cloud.google.com/run/pricing)、[DigitalOcean 价格](https://www.digitalocean.com/pricing/droplets)、[Oracle 免费资源限制](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)、[Render 流量规则](https://render.com/docs/outbound-bandwidth)。
+Sources: [Render bandwidth](https://render.com/docs/outbound-bandwidth), [Cloud Run pricing](https://cloud.google.com/run/pricing), [DigitalOcean pricing](https://www.digitalocean.com/pricing/droplets), [Oracle free-resource limits](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm), [Cloudflare Python packages](https://developers.cloudflare.com/workers/languages/python/packages/) and [Containers pricing](https://developers.cloudflare.com/containers/platform/pricing/).
 
-Cloud Run 可复用现有 navigation-606 和 Firestore；Google 同区域资源之间的传输不收取 Cloud Run 网络传输费，但数据库操作仍有独立额度/费用。应设置最小实例 0、初期最大实例 1 并验证进程内路线会话的冷启动行为。预算提醒不是硬性费用上限。迁移前需接受 Google 计费，不等同于保证免费。
+## Current Render arrangement
 
-本项目需要 Python 后端和持久数据存储；仅把静态网页放到 GitHub Pages 不能运行导航接口、模型调用或通知接收。Cloudflare Workers 需要额外验证/改造当前 Python 与地理库环境，不能作为直接上传现有 Docker 的替代。
+The workspace remains **Hobby** and the web service remains on **Free compute**. A payment method was added to resume service after the included outbound allowance was exhausted. At review time, Hobby includes 5 GB/month and public-internet overage is $0.15/GB. Upgrading the workspace to Pro is a separate decision from buying paid compute or paying for extra bandwidth.
 
-如果更换接收网址，需要让 Street Manager 更新 endpoint 并确认新订阅；不能只修改网页链接。拥有自己的固定域名可减少以后迁移时的地址变化。API 密钥可迁到新服务的密钥配置中，不应放在域名记录、前端或 GitHub；部分服务若设置了来源/IP限制，需要相应调整。
+HTTP gzip and Firestore payload compression are enabled. They reduce transfer size, not the number of database operations. Actual monthly charges depend on use. [Render's Free-instance rules](https://render.com/docs/free) still apply.
+
+## Migration considerations
+
+Cloud Run can reuse the existing Google Cloud project and Firestore. Same-region transfer between supported Google Cloud resources has no Cloud Run network transfer charge, but database operations have separate quotas and pricing. An initial minimum of zero instances and a maximum of one can limit scaling while testing; verify cold starts and the application's in-memory journey context. Budget alerts are not a hard spending cap.
+
+The project needs a Python backend and persistent storage. GitHub Pages alone cannot run its navigation endpoints, model calls or SNS receiver. Workers are not a direct replacement for the existing Linux Docker environment without compatibility work.
+
+Changing the receiver URL requires Street Manager to update the endpoint and a new subscription confirmation. Updating a README link is insufficient. A stable custom domain can reduce future endpoint changes, but its traffic must still reach the correct verified receiver.
+
+Keep API keys in the destination platform's secret configuration. Update any provider-side origin or IP restrictions that apply. If compressed Firestore records already exist, **every service that can resume against that database must include the compatible decoder**, including an old Render service that might restart when its allowance resets.

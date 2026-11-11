@@ -1,5 +1,7 @@
 # Reduce network transfer
 
+**Design date:** 11 November 2026. This records the original optimization scope. Service recovery and compression activation were subsequently completed; see the [deployment guide](../../DEPLOYMENT.md).
+
 The Render Hobby workspace exhausted its 5 GB outbound allowance. The user asked to optimize transfer before choosing another host. Preserve route results, signed receipt, complete stored events, idempotency, retries and bilingual UI.
 
 ## Approach

@@ -11,7 +11,7 @@
 - Retain English/Chinese UI, free hosting, existing secrets and original development history.
 - Only use verified received events; nearby does not prove a route is blocked.
 - Radius 40 m; map horizon seven days; directory cache 120 s; visible-page polling 60 s.
-- No model-generated data/provenance text; no credentials or local event snapshots in Git.
+- No fabricated route facts or added authorship labels; no credentials or local event snapshots in Git.
 
 ## Review Focus
 - Old events, revoked permits, missing dates, reverted lifecycle events and expired proposed finish times.
@@ -45,12 +45,16 @@ Files: static/roadworks.js (new), app.js, index.html, styles.css, i18n.js; tests
 ## Task 4: Release
 Files: docs/DEPLOYMENT.md, README.md, release checkout.
 - [x] Independently review full feature; fix material findings with regression coverage.
-- [ ] Sync only intended release files; verify secrets excluded; commit/push to london-access main.
-- [ ] Deploy exact commit to Render, backfill preexisting received objects, verify health, data/map endpoint, route risk facts and chat on deployed site.
-- [ ] Record commit, deployment status, tests and residual data coverage limits.
+- [x] Sync only intended release files; verify secrets excluded; commit/push to london-access main.
+- [x] Deploy exact commit to Render, backfill preexisting received objects, verify health, data/map endpoint, route risk facts and chat on deployed site.
+- [x] Record commit, deployment status, tests and residual data coverage limits.
 
 ## Local acceptance — 2026-11-05
 
 335 backend and 14 frontend tests passed. Real ORS Hadley Street to Camden Town: 1,055.8 m; reported footway diversion 11 m from route. DeepSeek cited this current event. Browser verified route details, map popups and English switching. Firestore scan pagination verified with 487 real objects; local directory holds 33 visible current/seven-day events from the refreshed snapshot.
 
 Independent review found seven material edge cases; regression tests reproduced and now cover unlocated geometry, completed-work resurrection, source silence, BST dates, multi-leg severity, taxi endpoints and reverted starts. Date-only display precision was also corrected. Latest-work tombstones are retained; directory capacity fails explicitly rather than dropping lifecycle state. No deferred review findings.
+
+## Publication record
+
+Released to GitHub and Render as `a689895` on 5 November 2026. The current deployment and subsequent transfer optimization are documented in [DEPLOYMENT.md](../../DEPLOYMENT.md).

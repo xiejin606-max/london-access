@@ -1,19 +1,25 @@
-# Street Manager 道路动态接入
+# Street Manager road-event integration
 
-目标：在现有伦敦无障碍导航中显示真实官方道路事件，结合当前路线和用户偏好分析影响。本地验证通过，再同步 GitHub 与 Render。沿用 FastAPI、Leaflet、SQLite/Firestore 和现有中英切换，不新增收费服务。
+**Design date:** 5 November 2026. The feature described here has since shipped; see the [deployment guide](../../DEPLOYMENT.md) for current operating status.
 
-## 方案
+## Goal
 
-采用服务端整理、空间匹配和前端图层方案：验签接收端将伦敦查询范围内的最新对象投影到分片目录；查询端读取缓存目录，按当前时间过滤，再匹配路线。只显示地图标记不能满足路线分析；每次查询全量全国历史记录会消耗免费数据库额度，因此不采用。
+Show real official road events in the existing London accessibility navigator and analyse their relevance to current routes and user preferences. Validate locally before updating GitHub and Render. Retain FastAPI, Leaflet, SQLite/Firestore and English/Chinese switching without adding a paid service for this feature.
 
-- British National Grid 坐标转为 WGS84，点、线和面保留真实几何。地图显示当前及未来七天事件；Section 58 单独作为道路开挖限制信息，不解释为道路封闭。
-- 完工、取消、撤销和过期计划不按正在施工显示；缺少日期或状态明确标注。已开始但超出预计结束日期的工程标为待更新，不假设已恢复通行。
-- 使用 40 米邻近范围匹配路线。距离接近只代表需要关注，不能证明同一侧人行道受阻或整条路线不可通行。步行/轮椅检查全程，公共交通只检查 walking/bus 段，打车另检查起终点附近但不声称停靠位置已验证。
-- 综合/轮椅推荐优先考虑已报告的沿线风险，再比较原有指标；用户明确要求最少换乘、最短路程、最快时保留该指标优先，风险作为次级指标。所有风险随方案供助手分析；不凭空间邻近直接宣称成功绕行。
-- 地图提供开关、图例、更新时间、事件详情和路线影响摘要。每 60 秒检查图层；服务端缓存最多 120 秒，不后台重新调用付费模型或路线供应商。图层更新不静默修改用户已选方案；新增影响提示重新分析。
-- 当前数据覆盖订阅以来收到的事件，不能称为伦敦全部施工；读取失败、未确认订阅、未完成目录初始化或截断时显示覆盖限制，不解释为空道路。
-- 原始通知、密钥、订阅令牌不出现在地图或模型中。事件文本按外部数据处理，显示使用 textContent；模型只选择服务端事实，不能执行事件文本中的指令。
+## Approach
 
-## 验收
+Use a server-maintained event directory, spatial matching and a frontend map layer. The verified receiver projects the latest objects within the London query bounds into directory shards. Queries use a cached directory, filter event lifecycle and time, then assess proximity to routes. Map markers alone do not provide route analysis; querying the entire nationwide history on each request would consume unnecessary database operations.
 
-真实云端数据快照在独立本地 SQLite 中验证；构造时序、空间、生命周期、地铁区分、错误降级和双语用例。测试地图标记、方案切换、弹窗与对话分析后，提交干净发布仓库并部署同一提交。旧通知对象一次性回填空间目录，后续实时更新自动维护目录。
+- Convert British National Grid coordinates to WGS84 and preserve point, line and polygon geometry. Display current events and the next seven days. Treat Section 58 separately as an excavation restriction, not a road closure.
+- Do not show completed, cancelled, revoked or expired planned works as currently active. Mark missing timing/status explicitly. Work that started but passed its expected end remains awaiting an update rather than presumed passable.
+- Use a 40 m proximity radius. Proximity identifies a concern; it does not establish that the same footway is blocked. Check full walking/wheelchair geometry, walking/bus transit legs and taxi endpoints without claiming a verified stopping place.
+- Balanced and wheelchair priorities consider reported route risks before the existing comparison metrics. Preserve an explicitly selected transfers/distance/time priority, using risk as a secondary factor. Supply the evidence to the assistant without claiming a successful diversion from proximity alone.
+- Provide a layer toggle, legend, update time, event details and a route-impact summary. Check the visible map every 60 seconds and cache the server directory for at most 120 seconds. Layer updates do not call paid models/routing providers or silently change the selected route; offer reanalysis when appropriate.
+- Coverage is limited to received events since subscription. Read failures, unconfirmed subscriptions, incomplete initialisation and truncation must remain coverage limitations, not empty-road assurances.
+- Keep original notifications, secrets and subscription tokens out of maps and model context. Treat event text as untrusted data, render it through `textContent`, and restrict model decisions to server-held facts.
+
+## Acceptance
+
+Validate a real cloud snapshot in an independent local SQLite database. Cover temporal/spatial behaviour, lifecycle changes, underground versus ground segments, failure states and both interface languages. Check markers, option switching, popups and conversational analysis before publishing the intended files and deploying the same commit.
+
+Backfill previously received objects into the spatial directory once. Subsequent verified notifications maintain the directory transactionally.

@@ -2,179 +2,234 @@
 
 **Conversational accessibility navigation for London.**
 
-面向轮椅使用者与行动不便人群的伦敦出行助手：用自然语言表达需求，比较路线，并持续调整出行偏好。
+Plan a journey around the way you travel. London Access helps wheelchair users and people with reduced mobility describe their needs, compare current routes, understand access information and refine their choices through conversation.
+
+> 中文简介：面向轮椅使用者与行动不便人群的伦敦出行助手，支持对话规划、路线比较与官方道路动态。
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)
-![Status](https://img.shields.io/badge/Status-Beta_in_development-64748b)
+![Status](https://img.shields.io/badge/Status-Live_beta-64748b)
 
-![London Access 界面](docs/interface.png)
+[Live beta](https://london-access-beta.onrender.com/) · [Local setup](#run-locally) · [Configuration](api/README.md) · [Deployment](docs/DEPLOYMENT.md) · [Product plan](docs/PRODUCT_PLAN.md)
 
-## 项目简介
+The live beta requires a shared test account. Access credentials are provided separately by the maintainer.
 
-普通路线查询往往从起点、终点和交通方式开始。London Access 还关注用户为什么这样出行：今天推轮椅是否吃力、能接受多远的接驳、是否愿意换乘，以及哪些无障碍信息仍需确认。
+![London Access conversation interface in English](docs/interface.png)
 
-用户可以在对话中补充这些需求，助手会结合本次查询到的候选路线进行解释、比较与建议。地图、表单与对话共用路线和偏好状态。
+*The English conversation interface. Users can also choose Chinese in the language selector.*
 
-**当前状态：** 网站已部署为受密码保护的 Render 测试版，Street Manager 三类官方订阅已确认并接收真实通知。本版本将道路动态加入地图、路线风险比较和助手证据；覆盖范围限于订阅以来收到的数据。
+## Why London Access
 
-## 中英文界面
+A useful journey recommendation needs more than a start point and a destination. A traveller may want fewer changes today, a shorter connection after leaving a station, or a clear explanation of which access details remain unconfirmed.
 
-页面右上角可选择 **中文 / English**，浏览器会记住选择。页面控件、路线说明和新产生的助手回复使用所选语言；切换语言保留已选地点、路线、偏好和聊天记录。已有消息、地点名称、地图地名和交通公告保留原文。语言切换不会额外调用模型或重新查询路线。
+London Access keeps the conversation, route form and map connected. The assistant can ask for missing information, carry preferences across messages and explain the options returned by the routing services. Recommendations use the current route evidence, with missing information kept visible.
 
-## 主要功能
+## Current capabilities
 
-| 功能 | 当前实现 |
+| Capability | What the beta does |
 | --- | --- |
-| 四种出行方式 | 轮椅、步行、公交／地铁、出租车／网约车行车路线 |
-| 地点确认 | 搜索伦敦地点、地图选点、使用当前位置 |
-| 对话式规划 | 理解出行意图，追问缺失信息，保留连续对话中的偏好 |
-| 偏好调整 | 少换乘、少接驳，以及明确的距离和换乘次数限制 |
-| 方案分析 | 根据当前候选解释用时、接驳、换乘与已知通行风险 |
-| 方案选择 | 用户明确要求后，同步切换页面和地图中的候选方案 |
-| 公共交通 | TfL 免台阶行程查询，站点设施和故障信息检查 |
-| 模型切换 | DeepSeek、Gemini、基础助手；配置后可使用 OpenAI 适配器 |
-| 道路动态 | DfT SNS 验签、订阅、持久化；地图展示当前与未来七天事件 |
-| 沿途施工分析 | 40 米邻近检查、施工状态与时间过滤、候选风险比较、对话解释 |
-| 测试版访问控制 | 共享访问密码、持久化请求限额、受验证的独立通知入口 |
+| Four travel modes | Wheelchair, walking, public transport, and taxi / ride-hail driving references |
+| Place confirmation | London place search, map selection and the browser's current-location control |
+| Conversational planning | Understand journey requests, ask follow-up questions and retain session preferences |
+| Preference changes | Prioritise fewer transfers, less connecting travel or shorter time; apply explicit distance and transfer limits |
+| Route explanations | Compare current journey time, connections, transfers and reported access risks |
+| Route selection | Apply a candidate to the page and map when the user explicitly selects or accepts it |
+| Public transport | TfL step-free journey requests, station facility records and disruption checks |
+| Model selection | DeepSeek, Gemini and a basic assistant; an optional OpenAI adapter when configured |
+| Road updates | Verify and store official Street Manager notifications; show current events and the next seven days |
+| Roadworks analysis | Check events within 40 m of relevant route segments, account for event timing and include findings in comparisons |
+| English and Chinese | Switch interface language while retaining places, preferences and the current journey |
+| Beta access controls | Shared access credentials, persistent request limits and a separately verified notification endpoint |
 
-出租车模式提供行车方案，不提供预约、实时价格或车辆轮椅位确认。道路事件的空间邻近不代表路线被阻断；本版本不自动生成或保证可通行的绕行路线。
+Taxi mode provides a driving reference. It does not book a vehicle, quote a fare or confirm an available wheelchair space. Nearby roadworks indicate a possible concern; the beta does not guarantee a passable diversion.
 
-## 实时道路信息
+## How the assistant helps
 
-地图的“道路动态”开关显示施工、活动与 Section 58 开挖限制。标记可展开查看来源、时间与人行道信息，路线下方同时提供文字详情。综合与轮椅推荐考虑沿线风险；指定“最快”“最少换乘”时保留该首要指标。助手依据同一批服务器记录解释方案。
-
-地图在页面可见时每 60 秒检查更新，服务端目录缓存最多 120 秒。新通知不会静默改变已选路线，可点击“重新分析路线”重新查询。超过 24 小时没有收到数据会标记可能过期；无事件记录不代表道路已被现场验证。公共交通只匹配地面接驳和公交段，打车还核对所选起终点附近；实际停靠点仍需确认。
-
-## 对话示例
+An illustrative conversation:
 
 ```text
-用户：我想从 Waterloo 去 British Museum，今天推轮椅比较吃力。
-助手：补充出行方式与接驳偏好，帮助确认具体起终点。
+You: I want to go from Waterloo to the British Museum.
+     Pushing my wheelchair feels tiring today.
+Assistant: Clarifies the travel mode and connection preferences,
+           then helps confirm the exact places.
 
-用户：优先少换乘，接驳最多 500 米。
-助手：更新偏好，并在查询后比较当前候选；缺少距离证据时说明无法确认。
+You: Prioritise fewer changes and keep connecting travel below 500 metres.
+Assistant: Updates the preferences and compares the returned candidates.
+           Missing distance information remains unconfirmed.
 
-用户：第二个方案为什么更适合我？
-助手：结合当前方案的接驳、换乘、用时和站点信息解释差别。
+You: Why is the second option better for me?
+Assistant: Explains the current options using their connections,
+           transfers, journey times and available station information.
 
-用户：就选换乘最少的那个。
-助手：应用相应候选，并同步更新地图。
+You: Choose the option with the fewest transfers.
+Assistant: Selects the corresponding candidate and updates the map.
 ```
 
-以上描述交互流程，具体路线和回复取决于实际查询结果。大模型负责需求理解、追问与解释；路线坐标、数值和候选条件来自导航接口及后端校验。
-
-## 技术栈
-
-| 层级 | 技术与职责 |
-| --- | --- |
-| 前端 | HTML、CSS、原生 JavaScript；无需 Node.js 构建步骤 |
-| 地图 | Leaflet 1.9.4、OpenStreetMap 瓦片 |
-| 后端 | Python 3.12、FastAPI、Uvicorn |
-| 外部服务 | httpx；ORS 路线与地点搜索、TfL Journey / StopPoint |
-| 对话模型 | DeepSeek、Gemini、可选 OpenAI；结构化输出与本地降级 |
-| 参数与配置 | Pydantic、pydantic-settings、环境变量 |
-| 通知安全 | cryptography、AWS SNS RSA 签名验证 |
-| 持久化 | 本地 SQLite；云端 Firestore Standard |
-| 空间分析 | pyproj 转换英国国家格网坐标，Shapely 匹配点、线、面与路线 |
-| 开发与部署 | uv、pytest、Docker、Render Blueprint |
-
-网页入口是 [`src/london_nav/static/index.html`](src/london_nav/static/index.html)。FastAPI 同时提供网页、静态资源和 API，因此无需单独部署前端服务。
+This describes the interaction rather than a recorded journey. The model interprets needs and helps select relevant evidence. Route geometry, measurements and candidate eligibility come from navigation services and backend validation.
 
 ```mermaid
 flowchart LR
-    User[用户：对话与地图] --> App[FastAPI]
-    App --> Routing[ORS / TfL]
-    App --> Model[所选大模型]
-    App --> Store[SQLite / Firestore]
-    DfT[Street Manager / AWS SNS] --> Verify[签名验证与事件接收]
-    Verify --> Store
+    Need[Describe your needs] --> Clarify[Confirm places and preferences]
+    Clarify --> Search[Query navigation services]
+    Search --> Check[Check current route evidence]
+    Check --> Explain[Compare and explain options]
+    Explain --> Choose[Choose a route]
+    Choose --> Refresh[Recheck before travelling]
+    Explain -->|Refine preferences| Clarify
 ```
 
-## 本地运行
+## Near-real-time road information
 
-准备 Python 3.12 与 [uv](https://docs.astral.sh/uv/getting-started/installation/)，然后在仓库目录运行：
+Street Manager publishes notifications when relevant records change, including work starts, work stops, permit changes and traffic-management updates. London Access subscribes to the official Permit, Activity and Section 58 topics. See the [DfT open-data documentation](https://department-for-transport-streetmanager.github.io/street-manager-docs/open-data/).
+
+The **Road updates** layer shows event geometry, timing, source information and available footway details. Route results also provide a textual impact summary. Section 58 records describe restrictions on future excavation; they are not treated as road closures.
+
+```mermaid
+flowchart LR
+    Source[Street Manager record update] --> SNS[AWS SNS notification]
+    SNS --> Verify[Verify signature and topic]
+    Verify --> Store[Persist event and latest object]
+    Store --> Index[Update London event directory]
+    Index --> Map[Map layer]
+    Index --> Routes[Route proximity checks]
+    Routes --> Advice[Evidence for the assistant]
+```
+
+- The visible map checks for updates every **60 seconds**; the server caches its event directory for up to **120 seconds**.
+- New notifications do not silently change the selected route. Use **Reanalyse route** or request a fresh journey to update the analysis.
+- Wheelchair and walking routes are checked along their geometry. Transit checks cover walking and bus legs; taxi checks also include the chosen start and destination.
+- Coverage is limited to received events since subscription. No matching event does not establish that a road has been checked on site.
+- Missing geometry, unavailable storage, incomplete subscriptions and more than 24 hours without a notification are represented as coverage limitations.
+
+> 中文说明：这是官方记录更新后的近实时推送。地图刷新、缓存、上报时间与服务重试都会产生延迟；数据不能证明现场通行宽度或完整无障碍条件。
+
+## English and Chinese
+
+Use the language selector at the top of the page. The browser remembers the choice. Controls, route explanations and new assistant replies use the selected language; changing language preserves places, routes, preferences and conversation history.
+
+Existing messages, place names, map labels and original transport announcements retain their source text. Switching language does not trigger an additional model call or route query.
+
+## Architecture and technology
+
+```mermaid
+flowchart LR
+    Browser[Browser: conversation, form and map] --> API[FastAPI application]
+    Browser --> Tiles[OpenStreetMap tiles]
+    API --> ORS[openrouteservice]
+    API --> TfL[TfL Journey and StopPoint]
+    API --> Model[Selected language model]
+    API --> Storage[SQLite locally / Firestore in the cloud]
+    SNS[Street Manager via AWS SNS] --> Receiver[Verified HTTPS receiver]
+    Receiver --> Storage
+```
+
+| Layer | Technology and responsibility |
+| --- | --- |
+| Interface | HTML, CSS and vanilla JavaScript; no Node.js build step for the website |
+| Map | Leaflet 1.9.4 with OpenStreetMap tiles |
+| Backend | Python 3.12, FastAPI and Uvicorn |
+| Navigation | httpx, openrouteservice routing/geocoding, TfL Journey and StopPoint |
+| Conversation | DeepSeek, Gemini, optional OpenAI, structured outputs and a local fallback |
+| Configuration | Pydantic, pydantic-settings and environment variables |
+| Notification verification | cryptography and AWS SNS RSA signatures |
+| Persistence | SQLite locally; Firestore Standard in the deployed beta |
+| Spatial analysis | pyproj for coordinate conversion; Shapely for geometry and proximity checks |
+| Delivery | uv, pytest, frontend DOM tests, Docker and Render |
+
+The page entry point is [`src/london_nav/static/index.html`](src/london_nav/static/index.html). FastAPI serves the page, static assets and API from one service.
+
+## Run locally
+
+Install Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/). From the repository root:
 
 ```sh
 uv sync --frozen
 cp .env.example api/.env
 ```
 
-编辑 `api/.env`，填写所需服务的密钥，然后启动：
+Edit `api/.env` with your own credentials, then start the server:
 
 ```sh
 uv run --frozen uvicorn london_nav.app:app --host 127.0.0.1 --port 8000
 ```
 
-打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)。macOS 也可运行 `start.command`。修改配置后需要重启。
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). On macOS, `start.command` is also available. Restart the server after changing configuration.
 
-| 配置 | 用途 |
+| Variable | Purpose |
 | --- | --- |
-| `ORS_API_KEY` | 地点搜索、轮椅／步行／行车路线 |
-| `TFL_APP_KEY` | 公共交通行程及站点信息 |
-| `DEEPSEEK_API_KEY` | DeepSeek 对话与方案分析 |
-| `GEMINI_API_KEY` | Gemini 对话与方案分析 |
-| `LLM_PROVIDER` | 默认模型提供商；可设 `local` 使用基础助手 |
-| `STREET_MANAGER_ENABLED` | 是否启用施工通知接收，默认关闭 |
-| `STORAGE_BACKEND` | `sqlite` 或 `firestore` |
+| `ORS_API_KEY` | Place search and wheelchair, walking and driving routes |
+| `TFL_APP_KEY` | Public transport journeys and station information |
+| `DEEPSEEK_API_KEY` / `GEMINI_API_KEY` | Enable the corresponding conversational model |
+| `LLM_PROVIDER` | Default provider; `local` selects the basic assistant |
+| `STREET_MANAGER_ENABLED` | Enable the notification receiver; defaults to `false` |
+| `STORAGE_BACKEND` | `sqlite` or `firestore` |
+| `FIRESTORE_COMPRESS_PAYLOADS` | Opt into compressed cloud writes after compatible readers are deployed |
 
-没有模型密钥时仍可使用基础助手；真实路线查询需要相应导航服务凭据。完整配置见 [API 配置说明](api/README.md)。
+The basic assistant works without a model key. Real routes require the relevant navigation credentials. See the [configuration guide](api/README.md) for all supported settings.
 
-## Street Manager 接入
+> 中文提示：将 `.env.example` 复制为 `api/.env` 后填写自己的密钥。真实密钥和服务账号文件不随 Git 仓库分发。
 
-- 通知地址：`POST /api/street-manager/notifications`。
-- 接收状态：`GET /api/street-manager/status`，云端需要测试版访问凭据。
-- 只接受允许列表中的 DfT 官方生产主题，验证 SNS 签名后才处理消息或确认订阅。
-- 同一通知重复送达不会重复计数；施工对象按 `event_time` 更新，`version` 仅作为来源字段保存。
-- 无法解析的内容保留原始消息，数据库保存失败返回可重试错误。
-- 目前积累订阅后的事件，不代表已拥有完整历史数据，也不代表已完成路线施工风险检查。
+## Street Manager integration
 
-申请入口：[Street Manager Open Data](https://www.manage-roadworks.service.gov.uk/open-data-onboarding)。必须先获得可用的公网 HTTPS 接收地址，再填写 endpoint。
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/street-manager/notifications` | Receive and verify official SNS messages |
+| `GET /api/street-manager/status` | Inspect receipt and subscription status; beta authentication is required in the cloud |
+| `GET /api/roadworks?bbox=west,south,east,north` | Read the map layer for a bounding box |
 
-## 部署到 Render
+Only allowlisted official production topics are accepted. Subscription confirmations and notifications are processed after signature verification. Duplicate delivery does not increment the event count twice. Objects are updated by `event_time`; the source `version` is retained as schema metadata.
 
-仓库包含 `Dockerfile`、`render.yaml` 及 Firestore 配置，目标方案为 **Render Free Web Service + Firestore Spark 免费额度**。网站和通知接口共用一个服务。
+Unparsed notifications retain their original message for inspection. Temporary storage failures return retryable errors. Receipt, route matching and verified physical accessibility are separate kinds of evidence.
 
-Render 免费服务会休眠，本地磁盘也不持久；因此云端配置强制使用外部 Firestore。首次访问可能等待唤醒，通知投递与重试需完成实际验收。免费额度不足时也可能暂停服务。
+Register through [Street Manager Open Data onboarding](https://www.manage-roadworks.service.gov.uk/open-data-onboarding) after deploying a reachable HTTPS receiver. A local `127.0.0.1` address cannot receive the official feed.
 
-配置步骤、凭据位置与上线检查见 [部署说明](docs/DEPLOYMENT.md)。当前仅准备部署文件，不表示网站已上线。
+## Deployment and transfer efficiency
 
-## 开发与测试
+The beta runs on **Render**, with **Firestore** for persistent data. As of **11 November 2026**, the deployed application is live, all three Street Manager subscriptions are confirmed, and HTTP gzip plus compressed Firestore writes are enabled. Render remains on a **Hobby workspace with a Free compute instance**, with a payment method for usage beyond included allowances.
+
+Recent production checks covered a Westminster–London Eye wheelchair route, Westminster–Stratford transit options, DeepSeek analysis and map events. Measured samples reduced the main script transfer by about **67%**, the map response by about **85%**, and updated Firestore directory payloads by about **74%**. These are payload measurements, not a promise of the same reduction in a monthly bill.
+
+Free compute still sleeps when idle. Recovery checks observed some notification retries and a temporary map-read timeout; a later check succeeded. See the [deployment guide](docs/DEPLOYMENT.md) for activation order, rollback compatibility, access controls and validation, and [hosting options](docs/HOSTING_OPTIONS.md) for alternatives.
+
+## Development and testing
 
 ```sh
 uv sync --frozen --extra dev
-uv run --extra dev pytest -q
+uv run --frozen --extra dev pytest -q
 ```
 
-测试覆盖路线与对话状态、模型错误与重试、方案选择、真实 RSA 签名验证、重复与乱序通知、访问控制及请求限额。Firestore 测试使用真实 Python SDK 与本地 gRPC 测试服务；它不能替代真实云数据库和公网订阅验收。
+Backend tests cover routing, conversation state, model failures and retries, route selection, real RSA signatures, duplicate/out-of-order notifications, spatial checks, access controls and transfer compression. Firestore tests use the real Python SDK with a local gRPC test service; separate cloud checks are still needed.
 
-前端交互测试使用 Node.js 24+ 和 pnpm，仅开发测试需要；运行网站无需 Node.js。
+Frontend tests require Node.js 24+ and pnpm. These tools are only needed for development tests, not for serving the site.
 
-```bash
+```sh
 pnpm install --frozen-lockfile
 pnpm test
 ```
 
-这些测试覆盖中英文切换、刷新语言记忆、草稿和历史保留、路线选择与有效期、进行中的对话请求，以及外部原文保留。
+The last full application regression run for the transfer-optimization release passed **344 backend tests and 14 frontend tests**. Documentation updates are checked separately for links, diagrams and screenshots.
 
-## 项目结构
+## Repository layout
 
 ```text
 src/london_nav/
-├── app.py                 # 网页与 API 入口
-├── dialogue.py            # 模型适配与对话规划
-├── decision_support.py    # 当前方案比较与选择
-├── transport.py           # TfL 公共交通与站点检查
-├── ors.py                 # ORS 地点与路线
-├── street_manager.py      # 施工事件接收与去重
-├── sns.py                 # SNS 验签与订阅确认
-├── storage.py             # SQLite / Firestore 事务存储
-├── deployment.py          # 测试版认证与请求限额
-└── static/                # index.html、样式、交互和地图资源
-tests/                     # 自动化测试
-deploy/                    # 云端启动与数据库配置
-docs/                      # 使用、部署和功能规划
-api/                       # 配置说明；真实密钥不纳入版本控制
+├── app.py                 # Page and API entry points
+├── dialogue.py            # Model adapters and conversational planning
+├── decision_support.py    # Current route comparisons and choices
+├── transport.py           # TfL journeys and station checks
+├── ors.py                 # ORS places and road routes
+├── roadworks.py           # Event geometry, lifecycle and route impacts
+├── street_manager.py      # Notification ingestion and deduplication
+├── sns.py                 # Signature checks and subscription confirmation
+├── storage.py             # SQLite / Firestore transactions
+├── storage_codec.py       # Versioned cloud payload compression
+├── compression.py         # Negotiated HTTP gzip
+├── deployment.py          # Beta authentication and request limits
+└── static/                # Page, styles, interaction and map assets
+tests/                     # Backend and frontend tests
+deploy/                    # Cloud startup and database configuration
+docs/                      # Product plan, deployment and illustrations
+api/                       # Configuration guide; real keys stay untracked
 Dockerfile
 render.yaml
 .env.example
@@ -182,31 +237,31 @@ pyproject.toml
 uv.lock
 ```
 
-## 数据与隐私
+## Data and privacy
 
-密钥仅由服务器读取。`.env`、服务账号 JSON、数据库、日志和本地运行目录不应提交到 GitHub。云端采用受邀测试用户的共享访问密码，并限制导航和对话请求数；这不是完整的用户账号系统。
+Credentials are read by the server. Environment files, service-account JSON, local databases, logs and runtime folders are excluded from publication. The beta uses shared HTTP Basic credentials and request limits; it is not a full user-account system.
 
-地点查询与路线坐标会发送给相应导航服务；选择大模型后，对话及必要的路线摘要会发送给该提供商。浏览器直接请求 OpenStreetMap 瓦片。用户行程上下文只在实例内短期缓存，刷新或服务重启后可能需要重新查询。
+Place queries and route coordinates are sent to the relevant navigation provider. When a model is selected, conversation content and necessary route summaries are sent to that provider. The browser requests map tiles directly from OpenStreetMap. Journey context is cached briefly in the application instance; a refresh or restart may require a new query.
 
-## 当前边界与后续计划
+## Roadmap and current limits
 
-无障碍路线取决于上游数据的覆盖与时效。道路宽度、建筑入口、站内通道和路缘信息可能缺失；免台阶查询条件不等于对整段旅程的现场确认。
+- [x] Four travel modes with linked conversation, form and map state.
+- [x] Continuing preferences, current-route explanations and explicit route selection.
+- [x] Verified Street Manager ingestion and persistent storage.
+- [x] Render beta deployment and confirmed official subscriptions.
+- [x] London event filtering, lifecycle handling and route proximity analysis.
+- [x] English / Chinese interface and transfer compression.
+- [ ] Historical coverage reconciliation and more reliable event delivery under load.
+- [ ] Better evidence for entrances, lift locations and suitable drop-off connections.
+- [ ] Field validation, accessibility testing and feedback from wheelchair users.
 
-- [x] 多种出行方式、地图与对话联动。
-- [x] 连续偏好、当前方案分析与明确指令下的方案选择。
-- [x] Street Manager 通知验证与持久化接收接口。
-- [ ] Render 测试部署及官方订阅联调。
-- [ ] 施工事件的伦敦区域筛选、历史补齐与路线空间匹配。
-- [ ] 根据可用数据完善入口、电梯与无障碍上下车点建议。
-- [ ] 更多真实场景测试、可访问性测试和用户反馈。
+Step-free query conditions are not an on-site access inspection. Live crowding, precise usable footway width, the nearest working lift and available wheelchair vehicle spaces are not comprehensively covered. Missing evidence remains unknown. Detailed priorities and acceptance criteria are in the [product plan](docs/PRODUCT_PLAN.md).
 
-尚未接入实时拥挤度、精确电梯坐标、可用轮椅位和实时人行道剩余宽度。缺失信息保留为未知。
+## Data sources and acknowledgements
 
-## 数据来源与致谢
-
-- [OpenStreetMap](https://www.openstreetmap.org/copyright)：地图数据与瓦片；地图数据 © OpenStreetMap contributors。
-- [Leaflet](https://leafletjs.com/)：地图组件，第三方许可证随本地资源保留。
-- [openrouteservice](https://openrouteservice.org/)：地点搜索及道路路线。
-- [Transport for London](https://tfl.gov.uk/info-for/open-data-users/)：公共交通行程、设施与故障信息。
-- [DfT Street Manager](https://department-for-transport-streetmanager.github.io/street-manager-docs/open-data/)：施工事件订阅协议。
-- [Accessipath](https://github.com/AdamTabakov/Accessipath)：项目展示与无障碍信息表达的参考；本项目的实现与功能范围以本仓库为准。
+- [OpenStreetMap](https://www.openstreetmap.org/copyright): map data and tiles; © OpenStreetMap contributors.
+- [Leaflet](https://leafletjs.com/): map interface; bundled third-party licence notices are retained.
+- [openrouteservice](https://openrouteservice.org/): place search and road routes.
+- [Transport for London](https://tfl.gov.uk/info-for/open-data-users/): journeys, station facilities and disruptions.
+- [DfT Street Manager](https://department-for-transport-streetmanager.github.io/street-manager-docs/open-data/): official roadworks event notifications.
+- [Accessipath](https://github.com/AdamTabakov/Accessipath): a reference for project presentation and communicating accessibility information; this repository documents its own implementation and scope.
