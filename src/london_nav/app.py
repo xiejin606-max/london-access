@@ -23,6 +23,7 @@ from .journey_analysis import ContextStore, summarize, compare, parse_analysis
 from .sns import VerificationError
 from .deployment import protect_beta, RequestSizeLimit, MAX_REQUEST_BYTES
 from .storage import make_store
+from .compression import NegotiatedGZipMiddleware
 from .street_manager import StreetManager
 from .roadworks import Roadworks, coverage_note
 
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None, gateway: OrsGateway | None = No
     app = FastAPI(title="London Access", lifespan=lifespan, docs_url=None, redoc_url=None)
 
     app.state.contexts = ContextStore()
+    app.add_middleware(NegotiatedGZipMiddleware, minimum_size=1000, compresslevel=5)
 
     @app.middleware("http")
     async def local_security(request: Request, call_next):

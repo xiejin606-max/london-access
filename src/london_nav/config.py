@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     data_path: Path = ROOT / '.runtime' / 'navigation.db'
     google_cloud_project: str = ''
     firestore_database: str = '(default)'
+    firestore_compress_payloads: bool = False
     street_manager_enabled: bool = False
     street_manager_allowed_topics: str = ''
     beta_chat_per_minute: int = Field(default=4, ge=1, le=60)

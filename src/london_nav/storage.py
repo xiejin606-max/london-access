@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sqlite3
 
+from .storage_codec import encode_payload, decode_payload
+
 
 class SQLiteStore:
     def __init__(self, path):
@@ -53,9 +55,10 @@ class SQLiteStore:
 
 class FirestoreStore:
     """ADC supports an attached cloud identity or a hosting provider's secret file."""
-    def __init__(self, project, database='(default)', client=None):
+    def __init__(self, project, database='(default)', client=None, compress_payloads=False):
         from google.cloud.firestore_v1 import AsyncClient
         self.client = client or AsyncClient(project=project, database=database)
+        self.compress_payloads = compress_payloads
 
     def reference(self, key):
         doc_id = hashlib.sha256(json.dumps(key, separators=(',', ':')).encode()).hexdigest()
@@ -63,7 +66,7 @@ class FirestoreStore:
 
     async def get(self, namespace, key):
         snapshot = await self.reference((namespace, key)).get(retry=None, timeout=5)
-        return json.loads(snapshot.to_dict()['payload']) if snapshot.exists else None
+        return decode_payload(snapshot.to_dict()['payload']) if snapshot.exists else None
 
     async def scan(self, namespace):
         from google.cloud.firestore_v1.base_query import FieldFilter
@@ -74,7 +77,7 @@ class FirestoreStore:
             if cursor is not None:
                 query = query.start_after(cursor)
             page = [doc async for doc in query.stream(retry=None, timeout=10)]
-            values.extend(json.loads(doc.to_dict()['payload']) for doc in page)
+            values.extend(decode_payload(doc.to_dict()['payload']) for doc in page)
             if len(page) < 250:
                 return values
             cursor = page[-1]
@@ -89,11 +92,11 @@ class FirestoreStore:
             before = {key: None for key in keys}
             async for snapshot in self.client.get_all(list(references.values()), transaction=transaction, retry=None, timeout=5):
                 if snapshot.exists:
-                    before[lookup[snapshot.id]] = json.loads(snapshot.to_dict()['payload'])
+                    before[lookup[snapshot.id]] = decode_payload(snapshot.to_dict()['payload'])
             result, updates = change(before)
             for key, value in updates.items():
                 transaction.set(references[key], {
-                    'kind': key[0], 'payload': json.dumps(value, ensure_ascii=False, allow_nan=False)})
+                    'kind': key[0], 'payload': encode_payload(value, compress=self.compress_payloads)})
             return result
 
         return await execute(self.client.transaction(max_attempts=3))
@@ -104,5 +107,6 @@ class FirestoreStore:
 
 def make_store(settings):
     if settings.storage_backend == 'firestore':
-        return FirestoreStore(settings.google_cloud_project, settings.firestore_database)
+        return FirestoreStore(settings.google_cloud_project, settings.firestore_database,
+                              compress_payloads=settings.firestore_compress_payloads)
     return SQLiteStore(settings.data_path)

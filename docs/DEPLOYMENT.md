@@ -2,7 +2,19 @@
 
 ## 状态与顺序
 
-现有测试服务已上线，Street Manager 的 Permit、Activity、Section 58 三类订阅均已确认。后续更新先在本地完成回归与实际导航验证，再推送 GitHub，并在 Render 手动部署已验证的提交。
+2026-11-11：Render 邮件确认工作区 5 GB 免费出站流量已用完，服务暂停。Street Manager 的 Permit、Activity、Section 58 三类订阅此前均已确认；接收服务恢复前不能视为实时更新。后续更新先在本地验证，再推送 GitHub，并在 Render 手动部署已验证的提交。
+
+### 传输优化版本的启用顺序
+
+HTTP 响应自动按浏览器支持情况压缩。Firestore 新增 `FIRESTORE_COMPRESS_PAYLOADS`，默认 `false`：
+
+1. 先部署本次包含 `storage_codec.py` 的版本到所有读取该数据库的服务，保留开关为 `false`。
+2. 确认旧进程停止、健康检查与路线查询正常后，设置 `FIRESTORE_COMPRESS_PAYLOADS=true` 并重启该版本。大于 2 KB 且至少节省 10% 的负载才压缩；无需批量迁移历史记录。
+3. 出现问题时可将开关改回 `false`，新版本仍可读取已压缩记录。**启用后不可直接回退到不含解码器的旧提交。** 迁移其他平台时，也要处理旧 Render 服务的月初自动恢复，避免旧程序连接同一数据库。
+
+已有事件、结束状态和签名验证全部保留；压缩不降低 Firestore 操作次数，也不保证总用量始终在免费额度内。数据库 `payload` 的索引豁免保持不变。验证命令：`uv run --frozen pytest tests/test_bandwidth.py -q -s`。
+
+本地代表性测试约减少 94% 的数据库发送字节，地图样本响应减少约 96%。对现有云端 4,020 条索引的只读测量中，编码负载从 1,783,812 字节降到 469,316 字节（约 74%）；未批量改写云端记录。这些是样本测量，实际账单应在上线后观察 Render Metrics 的出站流量分类。域名与其他平台选择见 [部署选项](HOSTING_OPTIONS.md)。
 
 方案为一个 Render Free Web Service，托管 FastAPI 网页和 Street Manager HTTPS 接收接口；Firestore Standard 保存施工通知、订阅状态和测试版请求限额。无需购买域名。
 
