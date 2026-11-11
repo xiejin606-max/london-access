@@ -1,0 +1,8 @@
+flowchart LR
+    Source[Street Manager record update] --> SNS[AWS SNS notification]
+    SNS --> Verify[Verify signature and topic]
+    Verify --> Store[Persist event and latest object]
+    Store --> Index[Update London event directory]
+    Index --> Map[Map layer]
+    Index --> Routes[Route proximity checks]
+    Routes --> Advice[Evidence for the assistant]

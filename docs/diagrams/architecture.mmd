@@ -1,0 +1,9 @@
+flowchart LR
+    Browser[Browser: conversation, form and map] --> API[FastAPI application]
+    Browser --> Tiles[OpenStreetMap tiles]
+    API --> ORS[openrouteservice]
+    API --> TfL[TfL Journey and StopPoint]
+    API --> Model[Selected language model]
+    API --> Storage[SQLite locally / Firestore in the cloud]
+    SNS[Street Manager via AWS SNS] --> Receiver[Verified HTTPS receiver]
+    Receiver --> Storage

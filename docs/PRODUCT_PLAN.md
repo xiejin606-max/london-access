@@ -10,15 +10,9 @@ Help wheelchair users and people with reduced mobility move from a natural-langu
 
 Success means completing the following flow in one connected interface:
 
-```mermaid
-flowchart LR
-    A[Describe needs] --> B[Confirm places]
-    B --> C[Review real options]
-    C --> D[Adjust constraints]
-    D --> E[Understand trade-offs]
-    E --> F[Select a journey]
-    F --> G[Recheck before departure]
-```
+![Journey planning and departure workflow](diagrams/journey-flow.svg)
+
+[Editable diagram source](diagrams/journey-flow.mmd)
 
 The interface should stay simple and professional. Facts should be traceable, unknown information explicit, and model inferences should never serve as proof of physical access.
 

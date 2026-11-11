@@ -67,16 +67,9 @@ Assistant: Selects the corresponding candidate and updates the map.
 
 This describes the interaction rather than a recorded journey. The model interprets needs and helps select relevant evidence. Route geometry, measurements and candidate eligibility come from navigation services and backend validation.
 
-```mermaid
-flowchart LR
-    Need[Describe your needs] --> Clarify[Confirm places and preferences]
-    Clarify --> Search[Query navigation services]
-    Search --> Check[Check current route evidence]
-    Check --> Explain[Compare and explain options]
-    Explain --> Choose[Choose a route]
-    Choose --> Refresh[Recheck before travelling]
-    Explain -->|Refine preferences| Clarify
-```
+![Conversational journey planning workflow](docs/diagrams/agent-flow.svg)
+
+[Editable diagram source](docs/diagrams/agent-flow.mmd)
 
 ## Near-real-time road information
 
@@ -84,16 +77,9 @@ Street Manager publishes notifications when relevant records change, including w
 
 The **Road updates** layer shows event geometry, timing, source information and available footway details. Route results also provide a textual impact summary. Section 58 records describe restrictions on future excavation; they are not treated as road closures.
 
-```mermaid
-flowchart LR
-    Source[Street Manager record update] --> SNS[AWS SNS notification]
-    SNS --> Verify[Verify signature and topic]
-    Verify --> Store[Persist event and latest object]
-    Store --> Index[Update London event directory]
-    Index --> Map[Map layer]
-    Index --> Routes[Route proximity checks]
-    Routes --> Advice[Evidence for the assistant]
-```
+![Street Manager notification and route analysis flow](docs/diagrams/roadworks-flow.svg)
+
+[Editable diagram source](docs/diagrams/roadworks-flow.mmd)
 
 - The visible map checks for updates every **60 seconds**; the server caches its event directory for up to **120 seconds**.
 - New notifications do not silently change the selected route. Use **Reanalyse route** or request a fresh journey to update the analysis.
@@ -111,17 +97,9 @@ Existing messages, place names, map labels and original transport announcements 
 
 ## Architecture and technology
 
-```mermaid
-flowchart LR
-    Browser[Browser: conversation, form and map] --> API[FastAPI application]
-    Browser --> Tiles[OpenStreetMap tiles]
-    API --> ORS[openrouteservice]
-    API --> TfL[TfL Journey and StopPoint]
-    API --> Model[Selected language model]
-    API --> Storage[SQLite locally / Firestore in the cloud]
-    SNS[Street Manager via AWS SNS] --> Receiver[Verified HTTPS receiver]
-    Receiver --> Storage
-```
+![London Access application architecture](docs/diagrams/architecture.svg)
+
+[Editable diagram source](docs/diagrams/architecture.mmd)
 
 | Layer | Technology and responsibility |
 | --- | --- |
